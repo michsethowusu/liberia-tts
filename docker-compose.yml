@@ -8,8 +8,8 @@ services:
       HF_TOKEN: ${HF_TOKEN:-}
       LIBERIA_TTS_KOLOKWA_MODEL_REPO: ${LIBERIA_TTS_KOLOKWA_MODEL_REPO:-michsethowusu/kolokwa_v2_110m}
       LIBERIA_TTS_KOLOKWA_MODEL_DIR: /app/model_cache/kolokwa_v2_110m
-      LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_REPO: ${LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_REPO:-michsethowusu/liberian_english_110m}
-      LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_DIR: /app/model_cache/liberian_english_110m
+      LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_REPO: ${LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_REPO:-michsethowusu/liberian_english_v2_110m}
+      LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_DIR: /app/model_cache/liberian_english_v2_110m
     volumes:
       - ./model_cache:/app/model_cache
     restart: unless-stopped

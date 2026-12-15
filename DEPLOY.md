@@ -5,7 +5,7 @@ This repository deploys one FastAPI inference service with two Liberian English 
 | Voice | Model repo | Internal tag | Frontend |
 |---|---|---|---|
 | `le_1` | `michsethowusu/kolokwa_v2_110m` | `<lang:kolokwa>` | `kyutai_text_v2` |
-| `le_2` | `michsethowusu/liberian_english_110m` | `<lang:liberian_english>` | `kyutai_text_v2` |
+| `le_2` | `michsethowusu/liberian_english_v2_110m` | `<lang:liberian_english>` | `kyutai_text_v2` |
 
 Both models consume raw English text. Requests are normalized for numbers, currency, percentages, abbreviations, acronyms, and units before Kyutai text preparation and chunking. Africa G2P and IPA are not used by the deployment frontend.
 
@@ -13,10 +13,10 @@ Both models consume raw English text. Requests are normalized for numbers, curre
 
 ## Prerequisites
 
-- The model repositories `michsethowusu/kolokwa_v2_110m` and `michsethowusu/liberian_english_110m` must be accessible.
+- The model repositories `michsethowusu/kolokwa_v2_110m` and `michsethowusu/liberian_english_v2_110m` must be accessible.
 - Either a Modal account, or Docker with Docker Compose.
 - No Hugging Face token is required if both repositories are public.
-- `michsethowusu/liberian_english_110m` is expected to be the published Liberian English v2 student. Override `LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_REPO` to test a different checkpoint.
+- `michsethowusu/liberian_english_v2_110m` is expected to be the published Liberian English v2 student. Override `LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_REPO` to test a different checkpoint.
 
 ## Option A: Modal
 
@@ -43,7 +43,7 @@ Optional overrides:
 
 ```bash
 LIBERIA_TTS_KOLOKWA_MODEL_REPO=michsethowusu/kolokwa_v2_110m \
-LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_REPO=michsethowusu/liberian_english_110m \
+LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_REPO=michsethowusu/liberian_english_v2_110m \
 modal deploy deploy/modal_app.py
 ```
 
@@ -101,8 +101,8 @@ pip install -r requirements.txt
 
 export LIBERIA_TTS_KOLOKWA_MODEL_REPO=michsethowusu/kolokwa_v2_110m
 export LIBERIA_TTS_KOLOKWA_MODEL_DIR=./model_cache/kolokwa_v2_110m
-export LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_REPO=michsethowusu/liberian_english_110m
-export LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_DIR=./model_cache/liberian_english_110m
+export LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_REPO=michsethowusu/liberian_english_v2_110m
+export LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_DIR=./model_cache/liberian_english_v2_110m
 
 uvicorn deploy.app:app --host 0.0.0.0 --port 8000
 ```
@@ -118,10 +118,10 @@ curl http://localhost:8000/health
 ```json
 {
   "status": "ok",
-  "model": "michsethowusu/liberian_english_110m",
+  "model": "michsethowusu/liberian_english_v2_110m",
   "models": {
     "kolokwa": "michsethowusu/kolokwa_v2_110m",
-    "liberian_english": "michsethowusu/liberian_english_110m"
+    "liberian_english": "michsethowusu/liberian_english_v2_110m"
   },
   "sample_rate": 24000,
   "voices": 2,

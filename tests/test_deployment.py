@@ -14,9 +14,9 @@ def test_model_specs_default_to_dual_v2_models(monkeypatch):
 
     assert set(specs) == {"kolokwa", "liberian_english"}
     assert specs["kolokwa"].repo_id == "michsethowusu/kolokwa_v2_110m"
-    assert specs["liberian_english"].repo_id == "michsethowusu/liberian_english_110m"
+    assert specs["liberian_english"].repo_id == "michsethowusu/liberian_english_v2_110m"
     assert str(specs["kolokwa"].local_dir).endswith("kolokwa_v2_110m")
-    assert str(specs["liberian_english"].local_dir).endswith("liberian_english_110m")
+    assert str(specs["liberian_english"].local_dir).endswith("liberian_english_v2_110m")
 
 
 def test_model_specs_can_be_overridden(monkeypatch, tmp_path):

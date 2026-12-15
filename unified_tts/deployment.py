@@ -32,9 +32,9 @@ def model_specs_from_env():
         "liberian_english": _spec(
             "liberian_english",
             "LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_REPO",
-            "michsethowusu/liberian_english_110m",
+            "michsethowusu/liberian_english_v2_110m",
             "LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_DIR",
-            "/models/liberian_english_110m",
+            "/models/liberian_english_v2_110m",
         ),
     }
     return specs

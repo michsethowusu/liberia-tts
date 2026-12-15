@@ -3,7 +3,7 @@
 Deployable inference API for the Liberia v2 English Pocket TTS models. The service exposes two public voices:
 
 - `le_1` — Liberian English 1, served by `michsethowusu/kolokwa_v2_110m`
-- `le_2` — Liberian English 2, served by `michsethowusu/liberian_english_110m`
+- `le_2` — Liberian English 2, served by `michsethowusu/liberian_english_v2_110m`
 
 There is no separate public `kolokwa` language and Kpelle is not exposed by this deployment. Supply a custom mono WAV with `voice_wav_base64` to clone a voice.
 
@@ -95,11 +95,11 @@ The deployment loads two public checkpoints:
 | Voice | Model repository | Role |
 |---|---|---|
 | `le_1` | `michsethowusu/kolokwa_v2_110m` | Kolokwa-accent v2 student |
-| `le_2` | `michsethowusu/liberian_english_110m` | Liberian English v2 student |
+| `le_2` | `michsethowusu/liberian_english_v2_110m` | Liberian English v2 student |
 
 Model files are cached under `LIBERIA_TTS_KOLOKWA_MODEL_DIR` and `LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_DIR` on first startup. Set `HF_TOKEN` if either repository is private.
 
-`michsethowusu/liberian_english_110m` is expected to be the published Liberian English v2 student once training completes. Override `LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_REPO` to test a different checkpoint.
+`michsethowusu/liberian_english_v2_110m` is expected to be the published Liberian English v2 student once training completes. Override `LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_REPO` to test a different checkpoint.
 
 ## Configuration
 
@@ -107,8 +107,8 @@ Model files are cached under `LIBERIA_TTS_KOLOKWA_MODEL_DIR` and `LIBERIA_TTS_LI
 |---|---|---|
 | `LIBERIA_TTS_KOLOKWA_MODEL_REPO` | `michsethowusu/kolokwa_v2_110m` | Hugging Face repo for Kolokwa v2 student |
 | `LIBERIA_TTS_KOLOKWA_MODEL_DIR` | `/models/kolokwa_v2_110m` | Local Kolokwa model cache |
-| `LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_REPO` | `michsethowusu/liberian_english_110m` | Hugging Face repo for Liberian English v2 student |
-| `LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_DIR` | `/models/liberian_english_110m` | Local Liberian English model cache |
+| `LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_REPO` | `michsethowusu/liberian_english_v2_110m` | Hugging Face repo for Liberian English v2 student |
+| `LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_DIR` | `/models/liberian_english_v2_110m` | Local Liberian English model cache |
 | `LIBERIA_TTS_VOICE_PROMPTS_DIR` | `unified_tts/voice_prompts` | Voice prompt manifest and WAVs |
 | `HF_TOKEN` | unset | Optional; required only if a model repo is private |
 | `LIBERIA_TTS_FEEDBACK_PATH` | `/data/feedback.jsonl` | Feedback log path |

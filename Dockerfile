@@ -16,10 +16,10 @@ COPY . .
 
 ENV LIBERIA_TTS_KOLOKWA_MODEL_REPO=michsethowusu/kolokwa_v2_110m \
     LIBERIA_TTS_KOLOKWA_MODEL_DIR=/app/model_cache/kolokwa_v2_110m \
-    LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_REPO=michsethowusu/liberian_english_110m \
-    LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_DIR=/app/model_cache/liberian_english_110m
+    LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_REPO=michsethowusu/liberian_english_v2_110m \
+    LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_DIR=/app/model_cache/liberian_english_v2_110m
 
-RUN mkdir -p /app/model_cache/kolokwa_v2_110m /app/model_cache/liberian_english_110m
+RUN mkdir -p /app/model_cache/kolokwa_v2_110m /app/model_cache/liberian_english_v2_110m
 
 EXPOSE 8000
 

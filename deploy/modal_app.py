@@ -9,7 +9,7 @@ KOLOKWA_MODEL = os.environ.get(
     "LIBERIA_TTS_KOLOKWA_MODEL_REPO", "michsethowusu/kolokwa_v2_110m"
 )
 LIBERIAN_ENGLISH_MODEL = os.environ.get(
-    "LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_REPO", "michsethowusu/liberian_english_110m"
+    "LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_REPO", "michsethowusu/liberian_english_v2_110m"
 )
 
 image = (
@@ -24,7 +24,7 @@ image = (
             "LIBERIA_TTS_KOLOKWA_MODEL_REPO": KOLOKWA_MODEL,
             "LIBERIA_TTS_KOLOKWA_MODEL_DIR": "/models/kolokwa_v2_110m",
             "LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_REPO": LIBERIAN_ENGLISH_MODEL,
-            "LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_DIR": "/models/liberian_english_110m",
+            "LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_DIR": "/models/liberian_english_v2_110m",
         }
     )
     .add_local_dir(str(ROOT / "unified_tts"), remote_path="/root/unified_tts")
