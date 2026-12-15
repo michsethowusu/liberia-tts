@@ -9,4 +9,5 @@ numpy>=2.0.0
 pyyaml>=6.0
 tokenizers>=0.21.0
 pocket-tts==4.0.1
+num2words>=0.5.13
 africa-g2p @ git+https://github.com/AfriSpeech/africa-g2p.git@a8a53cd2e5c8cadba1a3d73ee2f6cca401e9b190

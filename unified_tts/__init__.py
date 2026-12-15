@@ -1,4 +1,4 @@
-__all__ = ["UnifiedTTS", "Translator", "to_ipa"]
+__all__ = ["UnifiedTTS", "Translator", "normalize_text", "to_ipa"]
 
 
 def __getattr__(name):
@@ -10,6 +10,10 @@ def __getattr__(name):
         from .translator import Translator
 
         return Translator
+    if name == "normalize_text":
+        from .text_frontend import normalize_text
+
+        return normalize_text
     if name == "to_ipa":
         from .g2p import to_ipa
 

@@ -6,9 +6,10 @@ import yaml
 from pocket_tts import TTSModel
 from pocket_tts.utils.utils import download_if_necessary
 
-from .g2p import normalize_lang, phonemize_text
+from .g2p import TEXT_LANGS, normalize_lang, phonemize_text
 from .guidance import GuidedTTSModel
 from .tags import condition_prefix
+from .text_frontend import KYUTAI_REPLACE_CHARACTERS, prepare_tts_text
 from .voices import builtin_voice_path
 
 TERMINAL_PUNCTUATION = set(".!?…")
@@ -46,8 +47,10 @@ class UnifiedTTS:
         weights_path = Path(download_if_necessary(str(checkpoint)))
         config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
         config["weights_path"] = str(weights_path)
-        config["replace_characters"] = {}
-        config["capitalize_first_letter"] = False
+        config["replace_characters"] = KYUTAI_REPLACE_CHARACTERS
+        config["capitalize_first_letter"] = True
+        config["pad_with_spaces_for_short_inputs"] = True
+        config["remove_semicolons"] = False
         config["flow_lm"]["lookup_table"]["tokenizer"] = "tokenizers"
         config["flow_lm"]["lookup_table"]["tokenizer_path"] = str(tokenizer)
         config["flow_lm"]["lookup_table"]["n_bins"] = 4000
@@ -65,7 +68,18 @@ class UnifiedTTS:
     def phonemize(self, text, lang, style=None, g2p_mode="ipa"):
         lang = normalize_lang(lang)
         clean = ensure_terminal_punctuation(text)
-        if g2p_mode == "mixed":
+        chunks = []
+        normalized_text = clean
+        if lang in TEXT_LANGS:
+            conditioner = getattr(self.model, "flow_lm", None)
+            conditioner = getattr(conditioner, "conditioner", None)
+            tokenizer = getattr(conditioner, "tokenizer", None)
+            prepared = prepare_tts_text(clean, tokenizer=tokenizer)
+            model_text = prepared.normalized
+            frontend = prepared.frontend
+            chunks = prepared.chunks
+            normalized_text = prepared.normalized
+        elif g2p_mode == "mixed":
             from .g2p import to_mixed
 
             model_text = to_mixed(clean, lang)
@@ -81,6 +95,8 @@ class UnifiedTTS:
             "condition_prefix": prefix,
             "translated_text": None,
             "frontend": frontend,
+            "normalized_text": normalized_text,
+            "chunks": chunks,
         }
 
     def _state(self, voice):

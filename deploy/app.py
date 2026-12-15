@@ -253,6 +253,7 @@ def tts(req: TTSRequest):
             "X-Model-Language": lang,
             "X-Model-Style": lang,
             "X-G2P-Mode": g2p_mode,
+            "X-Text-Frontend": b64_header(str(result.get("frontend", g2p_mode))),
         }
         return Response(
             content=buffer.getvalue(), media_type="audio/wav", headers=headers
