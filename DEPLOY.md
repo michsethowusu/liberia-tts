@@ -107,6 +107,15 @@ export LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_DIR=./model_cache/liberian_english_v2_
 uvicorn deploy.app:app --host 0.0.0.0 --port 8000
 ```
 
+## Voice and model selection
+
+| Voice | Model repo | Accent |
+|---|---|---|
+| `le_1` | `michsethowusu/kolokwa_v2_110m` | Kolokwa |
+| `le_2` | `michsethowusu/liberian_english_v2_110m` | Liberian English |
+
+If `voice_id` is omitted, the API defaults to `le_2`, so the Liberian English accent is used by default. A custom `voice_wav_base64` overrides only the prompt audio; `voice_id` still selects which model runs. To use a custom prompt with the Kolokwa accent, set `"voice_id": "le_1"`.
+
 ## API
 
 ### `GET /health`

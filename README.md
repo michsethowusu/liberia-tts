@@ -42,6 +42,15 @@ docker compose up --build
 
 The service listens on `http://localhost:8000`.
 
+## Voice and model selection
+
+| Voice | Model | Accent |
+|---|---|---|
+| `le_1` | `michsethowusu/kolokwa_v2_110m` | Kolokwa |
+| `le_2` | `michsethowusu/liberian_english_v2_110m` | Liberian English |
+
+If `voice_id` is omitted, the API defaults to `le_2`, so the Liberian English accent is used by default. A custom `voice_wav_base64` overrides only the prompt audio; `voice_id` still selects which model runs. To use a custom prompt with the Kolokwa accent, set `"voice_id": "le_1"`.
+
 ## API
 
 - `GET /health` returns load status, configured models, supported languages, and validation limits.
