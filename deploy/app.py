@@ -2,9 +2,7 @@ import base64
 import io
 import json
 import os
-import shutil
 import tempfile
-import threading
 import time
 from pathlib import Path
 
@@ -14,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
+from unified_tts.deployment import load_models, model_specs_from_env
 from unified_tts.routing import (
     PUBLIC_LANGS,
     default_voice_for,
@@ -23,27 +22,27 @@ from unified_tts.routing import (
     public_voice_rows,
     voices_for,
 )
-from unified_tts.tts import UnifiedTTS
 from unified_tts.validation import (
     MAX_TEXT_CHARS,
     MIN_WORDS,
     validate_tts_text,
 )
 
-MODEL_REPO = os.getenv(
-    "LIBERIA_TTS_MODEL_REPO", "michsethowusu/liberia-unified-ipa-tts"
+REPO_ROOT = Path(__file__).resolve().parents[1]
+VOICE_PROMPTS_DIR = Path(
+    os.getenv("LIBERIA_TTS_VOICE_PROMPTS_DIR", REPO_ROOT / "unified_tts" / "voice_prompts")
 )
-MODEL_DIR = Path(os.getenv("LIBERIA_TTS_MODEL_DIR", "/models/liberia-unified-ipa-tts"))
+MODEL_SPECS = model_specs_from_env()
+MODEL_REPOS = {name: spec.repo_id for name, spec in MODEL_SPECS.items()}
+DEFAULT_MODEL_REPO = MODEL_REPOS.get("liberian_english", next(iter(MODEL_REPOS.values())))
 FEEDBACK_FILE = Path(os.getenv("LIBERIA_TTS_FEEDBACK_PATH", "/data/feedback.jsonl"))
 STATIC_INDEX = Path(__file__).resolve().parent / "static/index.html"
-RULES_DIR = Path(__file__).resolve().parent / "africa_g2p_rules"
-MODEL_LOCK = threading.Lock()
 MAX_CUSTOM_VOICE_BYTES = 10 * 1024 * 1024
 MAX_CUSTOM_VOICE_BASE64_CHARS = ((MAX_CUSTOM_VOICE_BYTES + 2) // 3) * 4
 MIN_CUSTOM_VOICE_SECONDS = 1.0
 MAX_CUSTOM_VOICE_SECONDS = 15.0
 
-app = FastAPI(title="Liberia Unified IPA TTS API", version="1.0.0")
+app = FastAPI(title="Liberia TTS API", version="2.0.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -75,42 +74,12 @@ def b64_header(value):
     return base64.b64encode(value.encode("utf-8")).decode("ascii")
 
 
-def ensure_model_files():
-    if (MODEL_DIR / "model.safetensors").exists():
-        return
-    with MODEL_LOCK:
-        if (MODEL_DIR / "model.safetensors").exists():
-            return
-        from huggingface_hub import snapshot_download
-
-        snapshot_download(
-            repo_id=MODEL_REPO,
-            repo_type="model",
-            local_dir=str(MODEL_DIR),
-            token=os.getenv("HF_TOKEN"),
-            allow_patterns=[
-                "config.yaml",
-                "model.safetensors",
-                "tokenizer.json",
-                "voice_prompts/*",
-            ],
-        )
-
-
-def install_africa_g2p_rules():
-    import africa_g2p
-
-    target = Path(africa_g2p.__file__).resolve().parent / "languages"
-    target.mkdir(parents=True, exist_ok=True)
-    for source in RULES_DIR.glob("*.json"):
-        shutil.copy2(source, target / source.name)
-
-
 def voice_path_by_id(voice_id):
     row = next((row for row in VOICE_METADATA if row.get("id") == voice_id), None)
     if not row:
         raise ValueError(f"unknown voice_id: {voice_id}")
-    return MODEL_DIR / row["wav"]
+    wav = row.get("file") or Path(str(row.get("wav", ""))).name
+    return VOICE_PROMPTS_DIR / wav
 
 
 def write_custom_voice(encoded):
@@ -155,18 +124,11 @@ def write_custom_voice(encoded):
 @app.on_event("startup")
 def startup_event():
     global ENGINE, VOICE_METADATA
-    install_africa_g2p_rules()
-    ensure_model_files()
-    voice_json = MODEL_DIR / "voice_prompts/voice_prompts.json"
+    voice_json = VOICE_PROMPTS_DIR / "voice_prompts.json"
+    if not voice_json.exists():
+        raise RuntimeError(f"voice prompt metadata not found at {voice_json}")
     VOICE_METADATA = json.loads(voice_json.read_text(encoding="utf-8"))
-    ENGINE = UnifiedTTS.load(
-        checkpoint=MODEL_DIR / "model.safetensors",
-        tokenizer=MODEL_DIR / "tokenizer.json",
-        base_config=MODEL_DIR / "config.yaml",
-        device="cpu",
-        cfg=1.0,
-        eos_threshold=-1.0,
-    )
+    ENGINE = load_models(MODEL_SPECS, device="cpu", cfg=1.0, eos_threshold=-1.0)
     for public_lang in PUBLIC_LANGS:
         for warm_voice_id in voices_for(public_lang):
             warm_model_lang = model_lang_for(public_lang, warm_voice_id)
@@ -183,11 +145,12 @@ def startup_event():
 def health():
     return {
         "status": "ok" if ENGINE is not None else "loading",
-        "model": MODEL_REPO,
+        "model": DEFAULT_MODEL_REPO,
+        "models": MODEL_REPOS,
         "sample_rate": ENGINE.sample_rate if ENGINE else None,
+        "device": getattr(ENGINE, "device", "cpu") if ENGINE else "cpu",
         "voices": len(public_voice_rows(VOICE_METADATA)),
         "languages": list(PUBLIC_LANGS),
-        "device": "cpu",
         "validation": {"min_words": MIN_WORDS, "max_chars": MAX_TEXT_CHARS},
     }
 
@@ -254,6 +217,7 @@ def tts(req: TTSRequest):
             "X-Model-Style": lang,
             "X-G2P-Mode": g2p_mode,
             "X-Text-Frontend": b64_header(str(result.get("frontend", g2p_mode))),
+            "X-Model-Repo": b64_header(MODEL_REPOS.get(lang, "")),
         }
         return Response(
             content=buffer.getvalue(), media_type="audio/wav", headers=headers
@@ -266,7 +230,7 @@ def tts(req: TTSRequest):
         raise HTTPException(status_code=500, detail="generation failed") from exc
     finally:
         if temp_path is not None and ENGINE is not None:
-            ENGINE._states.pop(str(temp_path), None)
+            ENGINE.release_voice(str(temp_path))
             temp_path.unlink(missing_ok=True)
 
 
@@ -279,7 +243,7 @@ def feedback(req: FeedbackRequest):
     try:
         import modal
 
-        modal.Volume.from_name("liberia-unified-ipa-tts-feedback-vol").commit()
+        modal.Volume.from_name("liberia-tts-feedback-vol").commit()
     except Exception:
         pass
     return {"status": "ok", "message": "Feedback recorded successfully"}

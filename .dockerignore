@@ -20,6 +20,7 @@ tests/
 training/
 models/
 *.wav
+!/unified_tts/voice_prompts/*.wav
 *.safetensors
 *.jsonl
 .idea

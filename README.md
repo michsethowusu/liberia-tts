@@ -1,26 +1,26 @@
-# Liberia Unified TTS
+# Liberia TTS
 
-Deployable inference API for a unified Pocket TTS model covering **Kpelle** and **Liberian English**. Liberian English exposes two voices: a Kolokwa-accent voice (`le_1`) and standard Liberian English (`le_2`).
+Deployable inference API for the Liberia v2 English Pocket TTS models. The service exposes two public voices:
+
+- `le_1` — Liberian English 1, served by `michsethowusu/kolokwa_v2_110m`
+- `le_2` — Liberian English 2, served by `michsethowusu/liberian_english_110m`
+
+There is no separate public `kolokwa` language and Kpelle is not exposed by this deployment. Supply a custom mono WAV with `voice_wav_base64` to clone a voice.
 
 This repository intentionally has no supported CLI. Inference is exposed through the FastAPI service in `deploy/app.py`, which can run on Modal or in Docker.
 
-## Supported languages
+## Text frontend
 
-| Public language | Model tag | Frontend | Voices |
-|---|---|---|---|
-| `kpelle` | `<lang:kpelle>` | `mixed` | `kp_1` |
-| `liberian_english` | `<lang:liberian_english>` or `<lang:kolokwa>` | `transcript` | `le_1`, `le_2` |
+The v2 models consume raw English text. Requests are normalized before generation for:
 
-`liberian_english` has two baked-in voices:
+- Cardinal and ordinal numbers, including years.
+- Decimals, percentages, and time expressions.
+- Currency amounts.
+- Units and rates.
+- Lexical abbreviations such as `Dr.`, `Mr.`, `etc.`, and `e.g.`.
+- Dotted and all-caps acronyms such as `U.S.A.`, `USA`, and `ASAP`.
 
-- `le_1` — **Liberian English 1 (Kolokwa accent)**: routed through the internal `<lang:kolokwa>` tag with transcript text.
-- `le_2` — **Liberian English 2**: routed through `<lang:liberian_english>` with transcript text.
-
-There is no separate public `kolokwa` language. To clone another voice, supply a custom mono WAV via `voice_wav_base64`.
-
-`mixed` keeps English orthography and converts local-language text through Africa G2P. `transcript` passes raw text to the model.
-
-**Loma is not exposed by the deployment API.** The tokenizer still contains the internal Loma tag, but the public service rejects it.
+The normalized text is passed through Kyutai's text preparation and sentence chunking before inference. Africa G2P and IPA are not used by the deployment frontend.
 
 ## Quick start
 
@@ -34,12 +34,6 @@ modal setup
 modal deploy deploy/modal_app.py
 ```
 
-Use your own Modal profile if needed:
-
-```bash
-MODAL_PROFILE=your-profile modal deploy deploy/modal_app.py
-```
-
 ### Docker
 
 ```bash
@@ -50,8 +44,8 @@ The service listens on `http://localhost:8000`.
 
 ## API
 
-- `GET /health` returns load status, supported languages, and validation limits.
-- `GET /v1/voices` returns the three public voice IDs.
+- `GET /health` returns load status, configured models, supported languages, and validation limits.
+- `GET /v1/voices` returns the two public voice IDs.
 - `POST /v1/tts` returns a WAV file.
 - `POST /v1/feedback` records optional feedback.
 - `GET /` serves the bundled static frontend when `deploy/static` is available.
@@ -74,7 +68,7 @@ Request body:
 ```json
 {
   "text": "At least two words are required.",
-  "lang": "kpelle|liberian_english",
+  "lang": "liberian_english",
   "voice_id": "optional public voice ID",
   "voice_wav_base64": "optional base64-encoded mono WAV",
   "seed": 2026
@@ -88,27 +82,35 @@ The API rejects requests that are likely to produce unstable output:
 - Empty text.
 - Fewer than two words. Single-word synthesis is disabled.
 - More than 500 characters.
-- Unsupported languages, including `kolokwa` and `loma`.
-- Voices that do not belong to the selected language.
+- Unsupported languages, including `kolokwa` and `kpelle`.
+- Voices that do not belong to `liberian_english`.
 - Custom voice prompts that are not readable WAV, are not mono, or are outside 1–15 seconds.
 
 The demo page applies the same two-word minimum before calling the API.
 
-## Model
+## Models
 
-The deployment uses the public checkpoint:
+The deployment loads two public checkpoints:
 
-- `michsethowusu/liberia-unified-ipa-tts`
+| Voice | Model repository | Role |
+|---|---|---|
+| `le_1` | `michsethowusu/kolokwa_v2_110m` | Kolokwa-accent v2 student |
+| `le_2` | `michsethowusu/liberian_english_110m` | Liberian English v2 student |
 
-No Hugging Face token is required. Model files are downloaded into `LIBERIA_TTS_MODEL_DIR` on first startup and reused afterward.
+Model files are cached under `LIBERIA_TTS_KOLOKWA_MODEL_DIR` and `LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_DIR` on first startup. Set `HF_TOKEN` if either repository is private.
+
+`michsethowusu/liberian_english_110m` is expected to be the published Liberian English v2 student once training completes. Override `LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_REPO` to test a different checkpoint.
 
 ## Configuration
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `LIBERIA_TTS_MODEL_REPO` | `michsethowusu/liberia-unified-ipa-tts` | Hugging Face model repository |
-| `LIBERIA_TTS_MODEL_DIR` | `/models/liberia-unified-ipa-tts` | Local model cache |
-| `HF_TOKEN` | unset | Optional; not needed for the public model |
+| `LIBERIA_TTS_KOLOKWA_MODEL_REPO` | `michsethowusu/kolokwa_v2_110m` | Hugging Face repo for Kolokwa v2 student |
+| `LIBERIA_TTS_KOLOKWA_MODEL_DIR` | `/models/kolokwa_v2_110m` | Local Kolokwa model cache |
+| `LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_REPO` | `michsethowusu/liberian_english_110m` | Hugging Face repo for Liberian English v2 student |
+| `LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_DIR` | `/models/liberian_english_110m` | Local Liberian English model cache |
+| `LIBERIA_TTS_VOICE_PROMPTS_DIR` | `unified_tts/voice_prompts` | Voice prompt manifest and WAVs |
+| `HF_TOKEN` | unset | Optional; required only if a model repo is private |
 | `LIBERIA_TTS_FEEDBACK_PATH` | `/data/feedback.jsonl` | Feedback log path |
 
 ## Training code
@@ -117,4 +119,4 @@ Training configs and scripts remain under `training/`. They are separate from th
 
 ## Known limitations
 
-The model can still be inconsistent on rare words, short phrases, and out-of-domain text. This is why the API enforces the two-word minimum and caps input length; it is not a guarantee of pronunciation quality.
+The models can still be inconsistent on rare words, short phrases, and out-of-domain text. This is why the API enforces the two-word minimum and caps input length; it is not a guarantee of pronunciation quality.

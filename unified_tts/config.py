@@ -1,3 +1,3 @@
-DEFAULT_CHECKPOINT = "hf://michsethowusu/liberia-unified-ipa-tts/model.safetensors"
-DEFAULT_TOKENIZER = "hf://michsethowusu/liberia-unified-ipa-tts/tokenizer.json"
-DEFAULT_BASE_CONFIG = "hf://michsethowusu/liberia-unified-ipa-tts/config.yaml"
+DEFAULT_CHECKPOINT = "hf://michsethowusu/liberian_english_110m/model.safetensors"
+DEFAULT_TOKENIZER = "hf://michsethowusu/liberian_english_110m/tokenizer.json"
+DEFAULT_BASE_CONFIG = "hf://michsethowusu/liberian_english_110m/config.yaml"

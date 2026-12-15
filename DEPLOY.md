@@ -1,21 +1,22 @@
 # Deployment Guide
 
-This repository deploys one FastAPI inference service for Kpelle and Liberian English:
+This repository deploys one FastAPI inference service with two Liberian English voices and two v2 student models:
 
-| Language | Model tag | Frontend | Voices |
+| Voice | Model repo | Internal tag | Frontend |
 |---|---|---|---|
-| Kpelle | `<lang:kpelle>` | `mixed` | `kp_1` |
-| Liberian English | `<lang:liberian_english>` or `<lang:kolokwa>` | `transcript` | `le_1`, `le_2` |
+| `le_1` | `michsethowusu/kolokwa_v2_110m` | `<lang:kolokwa>` | `kyutai_text_v2` |
+| `le_2` | `michsethowusu/liberian_english_110m` | `<lang:liberian_english>` | `kyutai_text_v2` |
 
-`liberian_english` exposes two voices: `le_1` uses the internal `<lang:kolokwa>` tag for the Kolokwa-accent sample, and `le_2` uses `<lang:liberian_english>`. There is no separate public `kolokwa` language. A custom mono WAV can be supplied via `voice_wav_base64` for cloning.
+Both models consume raw English text. Requests are normalized for numbers, currency, percentages, abbreviations, acronyms, and units before Kyutai text preparation and chunking. Africa G2P and IPA are not used by the deployment frontend.
 
-Loma is intentionally not exposed by the deployment service.
+`liberian_english` is the only public language. The Kolokwa accent is exposed as `le_1`; `le_2` uses the Liberian English student model. A custom mono WAV can be supplied via `voice_wav_base64` for cloning.
 
 ## Prerequisites
 
-- The model repository `michsethowusu/liberia-unified-ipa-tts` is public.
+- The model repositories `michsethowusu/kolokwa_v2_110m` and `michsethowusu/liberian_english_110m` must be accessible.
 - Either a Modal account, or Docker with Docker Compose.
-- No Hugging Face token is required for deployment.
+- No Hugging Face token is required if both repositories are public.
+- `michsethowusu/liberian_english_110m` is expected to be the published Liberian English v2 student. Override `LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_REPO` to test a different checkpoint.
 
 ## Option A: Modal
 
@@ -38,6 +39,14 @@ If you use a non-default Modal profile:
 MODAL_PROFILE=your-profile modal deploy deploy/modal_app.py
 ```
 
+Optional overrides:
+
+```bash
+LIBERIA_TTS_KOLOKWA_MODEL_REPO=michsethowusu/kolokwa_v2_110m \
+LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_REPO=michsethowusu/liberian_english_110m \
+modal deploy deploy/modal_app.py
+```
+
 Modal prints the deployment URL. Test it:
 
 ```bash
@@ -54,10 +63,10 @@ LIBERIA_TTS_MIN_CONTAINERS=0 LIBERIA_TTS_MAX_CONTAINERS=2 \
 Stop the app when idle:
 
 ```bash
-modal app stop liberia-unified-ipa-tts-api
+modal app stop liberia-tts-api
 ```
 
-The Modal app stores model files in `liberia-unified-ipa-tts-model-vol` and feedback in `liberia-unified-ipa-tts-feedback-vol`.
+The Modal app stores model files in `liberia-tts-model-vol` and feedback in `liberia-tts-feedback-vol`.
 
 ## Option B: Docker
 
@@ -81,7 +90,7 @@ docker run -d \
 
 The API is available at `http://localhost:8000`.
 
-First startup downloads the model into the mounted cache. Startup can take several minutes. The container health check allows 180 seconds before it starts failing.
+First startup downloads both models into the mounted cache. Startup can take several minutes. The container health check allows 180 seconds before it starts failing.
 
 ### Run without Docker
 
@@ -90,8 +99,10 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-export LIBERIA_TTS_MODEL_REPO=michsethowusu/liberia-unified-ipa-tts
-export LIBERIA_TTS_MODEL_DIR=./model_cache
+export LIBERIA_TTS_KOLOKWA_MODEL_REPO=michsethowusu/kolokwa_v2_110m
+export LIBERIA_TTS_KOLOKWA_MODEL_DIR=./model_cache/kolokwa_v2_110m
+export LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_REPO=michsethowusu/liberian_english_110m
+export LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_DIR=./model_cache/liberian_english_110m
 
 uvicorn deploy.app:app --host 0.0.0.0 --port 8000
 ```
@@ -107,10 +118,14 @@ curl http://localhost:8000/health
 ```json
 {
   "status": "ok",
-  "model": "michsethowusu/liberia-unified-ipa-tts",
+  "model": "michsethowusu/liberian_english_110m",
+  "models": {
+    "kolokwa": "michsethowusu/kolokwa_v2_110m",
+    "liberian_english": "michsethowusu/liberian_english_110m"
+  },
   "sample_rate": 24000,
-  "voices": 3,
-  "languages": ["kpelle", "liberian_english"],
+  "voices": 2,
+  "languages": ["liberian_english"],
   "device": "cpu",
   "validation": {"min_words": 2, "max_chars": 500}
 }
@@ -118,7 +133,7 @@ curl http://localhost:8000/health
 
 ### `GET /v1/voices`
 
-Returns the three public voices: `kp_1`, `le_1`, and `le_2`. Loma voices and tags are not exposed.
+Returns the two public voices: `le_1` and `le_2`.
 
 ### `POST /v1/tts`
 
@@ -140,7 +155,7 @@ Request fields:
 |---|---|---|
 | `text` | yes | At least two words, at most 500 characters |
 | `lang` | no | Defaults to `liberian_english` |
-| `voice_id` | no | Defaults to the language default |
+| `voice_id` | no | Defaults to `le_2` |
 | `voice_wav_base64` | no | Optional base64 mono WAV, 1–15 seconds |
 | `seed` | no | Optional integer seed |
 
@@ -155,26 +170,27 @@ Requests are rejected with HTTP 400 when:
 - Text is empty.
 - Text contains fewer than two words.
 - Text exceeds 500 characters.
-- The language is not `kpelle` or `liberian_english`; `kolokwa` and `loma` are rejected.
-- The voice does not belong to the selected language.
+- The language is not `liberian_english`; `kolokwa` is rejected as a public language.
+- The voice does not belong to `liberian_english`.
 - A custom voice is not a readable WAV, is not mono, or is outside 1–15 seconds.
 
 Single-word synthesis is blocked because the model is unpredictable on very short inputs.
 
 ## Model cache
 
-The service downloads these files from Hugging Face:
+The service downloads these files from Hugging Face for each model:
 
 - `config.yaml`
 - `model.safetensors`
 - `tokenizer.json`
-- `voice_prompts/*`
 
-Set `LIBERIA_TTS_MODEL_DIR` to a persistent path. The Docker Compose file mounts `./model_cache` by default.
+Voice prompts ship with the repository in `unified_tts/voice_prompts`; they do not need to be downloaded from Hugging Face.
+
+Set `LIBERIA_TTS_KOLOKWA_MODEL_DIR` and `LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_DIR` to persistent paths. The Docker Compose file mounts `./model_cache` by default.
 
 ## Troubleshooting
 
-- **401 or 403 from Hugging Face:** the model is public; check the repository ID or whether access has been restricted.
-- **Build fails on `pyproject.toml`:** this was an old Dockerfile bug; the current Dockerfile installs only `requirements.txt`.
-- **Container is unhealthy during first start:** the first model download can exceed the normal start period; check `docker logs liberia-tts`.
-- **Loma or Kolokwa is rejected:** this is intentional. The deployment API supports Kpelle and Liberian English only; the Kolokwa accent is available as the `le_1` voice under Liberian English.
+- **401 or 403 from Hugging Face:** set `HF_TOKEN`, or check that both model repositories are public.
+- **Model is missing:** confirm `LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_REPO` points at the published student checkpoint. If training is still running, use a local or temporary model repo rather than the old unified IPA checkpoint.
+- **Container is unhealthy during first start:** check `docker logs liberia-tts`; the first download of both models can exceed the normal start period.
+- **`X-Text-Frontend` header:** should report `kyutai_text_v2` for normal requests.

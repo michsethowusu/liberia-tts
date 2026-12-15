@@ -1,18 +1,14 @@
-PUBLIC_LANGS = ("kpelle", "liberian_english")
+PUBLIC_LANGS = ("liberian_english",)
 
 VOICE_CHOICES = {
-    "kpelle": ("kp_1",),
     "liberian_english": ("le_1", "le_2"),
 }
 
 DEFAULT_VOICE = {
-    "kpelle": "kp_1",
     "liberian_english": "le_2",
 }
 
-# Public language, public voice ID -> model language, G2P mode, UI label.
 VOICE_ROUTES = {
-    ("kpelle", "kp_1"): ("kpelle", "mixed", "Kpelle voice"),
     ("liberian_english", "le_1"): (
         "kolokwa",
         "transcript",
@@ -26,20 +22,14 @@ VOICE_ROUTES = {
 }
 
 VOICE_LABELS = {
-    "kpelle": {"kp_1": VOICE_ROUTES[("kpelle", "kp_1")][2]},
-    "liberian_english": {
-        "le_1": VOICE_ROUTES[("liberian_english", "le_1")][2],
-        "le_2": VOICE_ROUTES[("liberian_english", "le_2")][2],
-    },
-}
-
-MODEL_LANG = {
-    "kpelle": "kpelle",
-    "liberian_english": "liberian_english",
+    lang: {
+        voice_id: VOICE_ROUTES[(lang, voice_id)][2]
+        for voice_id in voice_ids
+    }
+    for lang, voice_ids in VOICE_CHOICES.items()
 }
 
 SOURCE_TO_PUBLIC = {
-    "kpelle": "kpelle",
     "kolokwa": "liberian_english",
     "liberian_english": "liberian_english",
 }

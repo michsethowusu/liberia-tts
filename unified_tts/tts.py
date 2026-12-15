@@ -6,11 +6,28 @@ import yaml
 from pocket_tts import TTSModel
 from pocket_tts.utils.utils import download_if_necessary
 
-from .g2p import TEXT_LANGS, normalize_lang, phonemize_text
 from .guidance import GuidedTTSModel
 from .tags import condition_prefix
 from .text_frontend import KYUTAI_REPLACE_CHARACTERS, prepare_tts_text
 from .voices import builtin_voice_path
+
+TEXT_LANGS = {"kolokwa", "liberian_english"}
+
+
+def normalize_model_lang(lang):
+    aliases = {
+        "kolokwa": "kolokwa",
+        "liberian_english": "liberian_english",
+        "liberian-english": "liberian_english",
+        "liberian english": "liberian_english",
+        "english": "liberian_english",
+        "lir": "liberian_english",
+    }
+    key = str(lang or "").strip().lower().replace("-", "_").replace(" ", "_")
+    normalized = aliases.get(key, key)
+    if normalized not in TEXT_LANGS:
+        raise ValueError(f"unsupported model language: {lang}")
+    return normalized
 
 TERMINAL_PUNCTUATION = set(".!?…")
 
@@ -65,30 +82,19 @@ class UnifiedTTS:
             model = GuidedTTSModel.wrap(model, cfg)
         return cls(model, device, cfg, temperature)
 
-    def phonemize(self, text, lang, style=None, g2p_mode="ipa"):
-        lang = normalize_lang(lang)
+    def phonemize(self, text, lang, style=None, g2p_mode="transcript"):
+        if g2p_mode not in {"transcript", "kyutai_text_v2"}:
+            raise ValueError("only the raw-text v2 frontend is supported")
+        lang = normalize_model_lang(lang)
         clean = ensure_terminal_punctuation(text)
-        chunks = []
-        normalized_text = clean
-        if lang in TEXT_LANGS:
-            conditioner = getattr(self.model, "flow_lm", None)
-            conditioner = getattr(conditioner, "conditioner", None)
-            tokenizer = getattr(conditioner, "tokenizer", None)
-            prepared = prepare_tts_text(clean, tokenizer=tokenizer)
-            model_text = prepared.normalized
-            frontend = prepared.frontend
-            chunks = prepared.chunks
-            normalized_text = prepared.normalized
-        elif g2p_mode == "mixed":
-            from .g2p import to_mixed
-
-            model_text = to_mixed(clean, lang)
-            frontend = "mixed"
-        elif g2p_mode == "transcript":
-            model_text = clean
-            frontend = "transcript"
-        else:
-            model_text, frontend = phonemize_text(clean, lang, codeswitch=True)
+        conditioner = getattr(self.model, "flow_lm", None)
+        conditioner = getattr(conditioner, "conditioner", None)
+        tokenizer = getattr(conditioner, "tokenizer", None)
+        prepared = prepare_tts_text(clean, tokenizer=tokenizer)
+        model_text = prepared.normalized
+        frontend = prepared.frontend
+        chunks = prepared.chunks
+        normalized_text = prepared.normalized
         prefix = condition_prefix(lang, style)
         return {
             "text": f"{prefix} {model_text}",
@@ -113,7 +119,7 @@ class UnifiedTTS:
         out=None,
         seed=None,
         style=None,
-        g2p_mode="ipa",
+        g2p_mode="transcript",
     ):
         voice = voice or builtin_voice_path(lang)
         if voice is None:

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Liberia Unified Speech Studio</title>
+<title>Liberia Speech Studio</title>
 <link rel="icon" href="https://leinhub.org/lein-badge.png" type="image/png">
 <style>
 :root { --bg:#f7f8fb; --card:#fff; --ink:#14213d; --muted:#637083; --line:#e3e7ee; --brand:#2563eb; --brand2:#7c3aed; }
@@ -82,25 +82,25 @@ footer a { color:inherit; }
     <span><span class="brand-title">LEIN</span><span class="brand-subtitle">Liberia Entrepreneurship and Innovation Network</span></span>
   </a>
   <div class="nav-actions">
-    <a href="https://huggingface.co/spaces/michsethowusu/liberia-unified-ipa-tts-samples" target="_blank" rel="noopener" class="nav-btn">Samples</a>
+    <a href="https://github.com/michsethowusu/liberia-tts" target="_blank" rel="noopener" class="nav-btn">Repository</a>
     <a href="https://leinhub.org/solutions" target="_blank" rel="noopener" class="nav-btn primary">Solutions Hub</a>
   </div>
 </nav>
 <main>
   <div class="hero">
     <div class="eyebrow">LEIN Solutions Hub · Voice AI</div>
-    <h1>Liberia Unified Speech Studio</h1>
-    <p class="hero-desc">Kpelle uses mixed English orthography + local IPA. Liberian English uses raw transcript and has two voices: Liberian English 1 and Liberian English 2.</p>
+    <h1>Liberia Speech Studio</h1>
+    <p class="hero-desc">Liberian English uses raw text normalized before synthesis, with two voices: Liberian English 1 and Liberian English 2.</p>
   </div>
 
   <section class="card">
     <div class="label-row"><span><label for="text">Text to Speak</label></span><span class="count" id="count">0 characters</span></div>
     <textarea id="text" maxlength="500" oninput="updateCount()">I went to the market this morning and the price of rice has gone up again.</textarea>
-    <div class="chips-label" id="examples-label">Click a Kolokwa example to load it:</div>
+    <div class="chips-label" id="examples-label">Click an example to load it:</div>
     <div class="chips" id="chips"></div>
 
     <div class="row">
-      <div><label for="lang">Language</label><select id="lang" onchange="syncVoices()"><option value="kpelle">Kpelle</option><option value="liberian_english" selected>Liberian English</option></select></div>
+      <div><label for="lang">Language</label><select id="lang" onchange="syncVoices()"><option value="liberian_english" selected>Liberian English</option></select></div>
       <div><label for="voice">Voice</label><select id="voice" onchange="syncVoices()"></select></div>
 </div>
 
@@ -162,10 +162,9 @@ footer a { color:inherit; }
     </div>
   </section>
 </main>
-<footer>© 2026 <a href="https://leinhub.org/">LEIN</a> · <a href="https://huggingface.co/spaces/michsethowusu/liberia-unified-ipa-tts-samples">Samples</a> · <a href="https://africancaribbeannetwork.org">AACN</a></footer>
+<footer>© 2026 <a href="https://leinhub.org/">LEIN</a> · <a href="https://github.com/michsethowusu/liberia-tts">Repository</a> · <a href="https://africancaribbeannetwork.org">AACN</a></footer>
 <script>
 const FALLBACK_VOICES = [
-  {language:'kpelle', id:'kp_1', label:'Kpelle voice', default:true},
   {language:'liberian_english', id:'le_1', label:'Liberian English 1', default:false},
   {language:'liberian_english', id:'le_2', label:'Liberian English 2', default:true}
 ];
@@ -173,16 +172,11 @@ let voices = FALLBACK_VOICES;
 let customVoice = null;
 let lastVoiceSelection = null;
 let lastPrompt = '';
-const langName = {kpelle:'Kpelle', liberian_english:'Liberian English'};
+const langName = {liberian_english:'Liberian English'};
 const DEFAULT_TEXTS = {
-  kpelle: 'Bɛyɛi, dɛŋ ka pɔn kɔw laa. I am here.',
   liberian_english: 'I went to the market this morning and the price of rice has gone up again.'
 };
 const EXAMPLES = [
-  {lang:'kpelle', text:'Bɛyɛi, dɛŋ ka pɔn kɔw laa. I am here.'},
-  {lang:'kpelle', text:'gbaa village'},
-  {lang:'kpelle', text:'Say it again. koo yɛ'},
-  {lang:'kpelle', text:'Waa wɛɛ. Thank you very much.'},
   {lang:'liberian_english', text:'I went to the market this morning and the price of rice has gone up again.'},
   {lang:'liberian_english', text:'The teacher told us to bring our books tomorrow.'},
   {lang:'liberian_english', text:'I need small change to buy bread at the shop.'},
@@ -194,7 +188,7 @@ const EXAMPLES = [
 const API_INPUT = document.getElementById('api');
 if (API_INPUT && !API_INPUT.value) {
   const params = new URLSearchParams(location.search);
-  API_INPUT.value = params.get('api') || (location.hostname.endsWith('.hf.space') ? 'https://michaelseth70--liberia-unified-ipa-tts-api-api.us-east.modal.run' : '');
+  API_INPUT.value = params.get('api') || '';
 }
 function baseUrl() { return document.getElementById('api').value.trim().replace(/\/+$/,''); }
 function countWords(text) { return (text.match(/[\p{L}\p{M}]+(?:['’\-][\p{L}\p{M}]+)*/gu) || []).length; }

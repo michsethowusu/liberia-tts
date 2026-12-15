@@ -2,10 +2,8 @@ FROM python:3.10-slim
 
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    git \
     ffmpeg \
     libsndfile1 \
-    espeak-ng \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
@@ -16,10 +14,12 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-ENV LIBERIA_TTS_MODEL_REPO=michsethowusu/liberia-unified-ipa-tts
-ENV LIBERIA_TTS_MODEL_DIR=/app/model_cache
+ENV LIBERIA_TTS_KOLOKWA_MODEL_REPO=michsethowusu/kolokwa_v2_110m \
+    LIBERIA_TTS_KOLOKWA_MODEL_DIR=/app/model_cache/kolokwa_v2_110m \
+    LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_REPO=michsethowusu/liberian_english_110m \
+    LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_DIR=/app/model_cache/liberian_english_110m
 
-RUN mkdir -p /app/model_cache
+RUN mkdir -p /app/model_cache/kolokwa_v2_110m /app/model_cache/liberian_english_110m
 
 EXPOSE 8000
 
