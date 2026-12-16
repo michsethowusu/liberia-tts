@@ -49,6 +49,7 @@ feedback_volume = modal.Volume.from_name(
     max_containers=int(os.environ.get("LIBERIA_TTS_MAX_CONTAINERS", "2")),
     scaledown_window=60,
     timeout=600,
+    secrets=[modal.Secret.from_name("liberia-tts-hf-token")],
     volumes={"/models": model_volume, "/data": feedback_volume},
 )
 @modal.concurrent(max_inputs=16)
