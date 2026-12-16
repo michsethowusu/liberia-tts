@@ -25,9 +25,9 @@ def model_specs_from_env():
         "kolokwa": _spec(
             "kolokwa",
             "LIBERIA_TTS_KOLOKWA_MODEL_REPO",
-            "michsethowusu/kolokwa_v2_110m",
+            "michsethowusu/kolokwa-tts",
             "LIBERIA_TTS_KOLOKWA_MODEL_DIR",
-            "/models/kolokwa_v2_110m",
+            "/models/kolokwa_tts",
         ),
         "liberian_english": _spec(
             "liberian_english",

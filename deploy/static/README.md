@@ -6,20 +6,49 @@ colorTo: purple
 sdk: static
 pinned: true
 license: cc-by-nc-4.0
-short_description: Bundled TTS frontend for Liberian English
+short_description: Interactive Liberian English and Kolokwa TTS demo
 ---
 
 # Liberia Speech Studio
 
-Bundled frontend for the Liberia v2 English deployment.
+Interactive demo for the Liberia TTS deployment.
 
-The deployment API exposes Liberian English with two baked-in voices:
+The Space calls the public Modal API at:
 
-- `le_1` — **Liberian English 1 (Kolokwa accent)**: served by the Kolokwa v2 student model.
-- `le_2` — **Liberian English 2**: served by the Liberian English v2 student model.
+```text
+POST https://michaelseth70--liberia-tts-demo-api.us-east.modal.run/v1/tts
+```
 
-If `voice_id` is omitted, the API defaults to `le_2`, so the Liberian English accent is used by default. A custom `voice_wav_base64` overrides only the prompt audio; `voice_id` still selects which model runs. To use a custom prompt with the Kolokwa accent, set `"voice_id": "le_1"`.
+No authentication is required. The interface can generate from built-in voices or from a user-uploaded mono WAV prompt. Synthesized audio can be downloaded from the player.
 
-There is no separate public `kolokwa` language. Users can supply a custom mono WAV for voice cloning.
+## Languages and voices
+
+| Language | Voices | Notes |
+|---|---|---|
+| `kolokwa` | `ko_1` (default), `ko_2` | Standard English input is translated to Kolokwa with `michsethowusu/t5-small-english-kolokwa`, then spoken with `michsethowusu/kolokwa-tts` |
+| `liberian_english` | `le_2` (default) | Spoken directly with `michsethowusu/liberian_english_v2_110m` |
+
+Omitting `voice_id` selects the default for the selected language.
+
+## API example
+
+```bash
+curl -X POST https://michaelseth70--liberia-tts-demo-api.us-east.modal.run/v1/tts \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "text": "Business strategy matters.",
+    "lang": "kolokwa",
+    "voice_id": "ko_1",
+    "seed": 2026
+  }' --output speech.wav
+```
+
+Fields:
+
+- `text` — required, 2+ words, max 500 characters; for Kolokwa, submit Standard English
+- `lang` — optional, `kolokwa` or `liberian_english`; defaults to `liberian_english`
+- `voice_id` — optional: `ko_1`, `ko_2`, or `le_2`
+- `voice_wav_base64` — optional base64 mono WAV, 5–8 seconds, max 10 MB
+- `seed` — optional integer for reproducible generation
 
 Repository: https://github.com/michsethowusu/liberia-tts

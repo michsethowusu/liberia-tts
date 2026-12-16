@@ -1,23 +1,30 @@
-PUBLIC_LANGS = ("liberian_english",)
+PUBLIC_LANGS = ("liberian_english", "kolokwa")
 
 VOICE_CHOICES = {
-    "liberian_english": ("le_1", "le_2"),
+    "liberian_english": ("le_2",),
+    "kolokwa": ("ko_1", "ko_2"),
 }
 
 DEFAULT_VOICE = {
     "liberian_english": "le_2",
+    "kolokwa": "ko_1",
 }
 
 VOICE_ROUTES = {
-    ("liberian_english", "le_1"): (
-        "kolokwa",
-        "transcript",
-        "Liberian English 1",
-    ),
     ("liberian_english", "le_2"): (
         "liberian_english",
         "transcript",
-        "Liberian English 2",
+        "Liberian English",
+    ),
+    ("kolokwa", "ko_1"): (
+        "kolokwa",
+        "transcript",
+        "Kolokwa 1",
+    ),
+    ("kolokwa", "ko_2"): (
+        "kolokwa",
+        "transcript",
+        "Kolokwa 2",
     ),
 }
 
@@ -30,13 +37,20 @@ VOICE_LABELS = {
 }
 
 SOURCE_TO_PUBLIC = {
-    "kolokwa": "liberian_english",
     "liberian_english": "liberian_english",
+    "kolokwa": "kolokwa",
 }
 
 
 def normalize_public_lang(lang):
     key = str(lang or "").strip().lower().replace("-", "_").replace(" ", "_")
+    aliases = {
+        "english": "liberian_english",
+        "liberian": "liberian_english",
+        "lir": "kolokwa",
+        "lir_tts": "kolokwa",
+    }
+    key = aliases.get(key, key)
     if key not in PUBLIC_LANGS:
         raise ValueError(f"unsupported demo language: {lang}")
     return key

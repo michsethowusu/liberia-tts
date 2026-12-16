@@ -11,49 +11,57 @@ from unified_tts.routing import (
 )
 
 
-def test_public_language_is_liberian_english():
-    assert PUBLIC_LANGS == ("liberian_english",)
+def test_public_languages_are_liberian_english_and_kolokwa():
+    assert PUBLIC_LANGS == ("liberian_english", "kolokwa")
 
 
 def test_frontend_modes():
     assert g2p_mode_for("liberian_english") == "transcript"
-    assert g2p_mode_for("liberian_english", "le_1") == "transcript"
     assert g2p_mode_for("liberian_english", "le_2") == "transcript"
+    assert g2p_mode_for("kolokwa") == "transcript"
+    assert g2p_mode_for("kolokwa", "ko_1") == "transcript"
+    assert g2p_mode_for("kolokwa", "ko_2") == "transcript"
 
 
-def test_liberian_english_voices_route_to_expected_models():
-    assert model_lang_for("liberian_english", "le_1") == "kolokwa"
+def test_voices_route_to_expected_models():
     assert model_lang_for("liberian_english", "le_2") == "liberian_english"
-    assert model_lang_for("liberian_english") == "liberian_english"
+    assert model_lang_for("kolokwa", "ko_1") == "kolokwa"
+    assert model_lang_for("kolokwa", "ko_2") == "kolokwa"
+    assert model_lang_for("kolokwa") == "kolokwa"
 
 
 def test_default_voices():
     assert default_voice_for("liberian_english") == "le_2"
-    assert voices_for("liberian_english") == ("le_1", "le_2")
+    assert default_voice_for("kolokwa") == "ko_1"
+    assert voices_for("liberian_english") == ("le_2",)
+    assert voices_for("kolokwa") == ("ko_1", "ko_2")
 
 
 def test_legacy_languages_are_rejected():
-    for lang in ("kolokwa", "kpelle", "loma"):
+    for lang in ("loma", "kpelle"):
         with pytest.raises(ValueError, match="unsupported"):
             normalize_public_lang(lang)
 
 
 def test_invalid_voice_is_rejected():
     with pytest.raises(ValueError, match="voice_id"):
-        model_lang_for("liberian_english", "le_3")
+        model_lang_for("kolokwa", "ko_3")
+    with pytest.raises(ValueError, match="voice_id"):
+        model_lang_for("liberian_english", "le_1")
 
 
-def test_public_voice_rows_exposes_english_voices():
+def test_public_voice_rows_expose_expected_voices():
     metadata = [
         {"id": voice_id, "wav": f"voice_prompts/{voice_id}.wav"}
-        for voice_id in ("le_1", "le_2")
+        for voice_id in ("ko_1", "ko_2", "le_2")
     ]
     rows = public_voice_rows(metadata)
-    assert len(rows) == 2
-    assert {row["language"] for row in rows} == {"liberian_english"}
-    assert {row["id"] for row in rows} == {"le_1", "le_2"}
+    assert len(rows) == 3
+    assert {row["language"] for row in rows} == {"kolokwa", "liberian_english"}
+    assert {row["id"] for row in rows} == {"ko_1", "ko_2", "le_2"}
     assert {row["label"] for row in rows} == {
-        "Liberian English 1",
-        "Liberian English 2",
+        "Kolokwa 1",
+        "Kolokwa 2",
+        "Liberian English",
     }
-    assert [row["id"] for row in rows if row["default"]] == ["le_2"]
+    assert [row["id"] for row in rows if row["default"]] == ["le_2", "ko_1"]

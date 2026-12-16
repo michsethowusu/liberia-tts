@@ -13,9 +13,9 @@ def test_model_specs_default_to_dual_v2_models(monkeypatch):
     specs = model_specs_from_env()
 
     assert set(specs) == {"kolokwa", "liberian_english"}
-    assert specs["kolokwa"].repo_id == "michsethowusu/kolokwa_v2_110m"
+    assert specs["kolokwa"].repo_id == "michsethowusu/kolokwa-tts"
     assert specs["liberian_english"].repo_id == "michsethowusu/liberian_english_v2_110m"
-    assert str(specs["kolokwa"].local_dir).endswith("kolokwa_v2_110m")
+    assert str(specs["kolokwa"].local_dir).endswith("kolokwa_tts")
     assert str(specs["liberian_english"].local_dir).endswith("liberian_english_v2_110m")
 
 

@@ -7,8 +7,7 @@ from pocket_tts import TTSModel
 from pocket_tts.utils.utils import download_if_necessary
 
 from .guidance import GuidedTTSModel
-from .tags import condition_prefix
-from .text_frontend import KYUTAI_REPLACE_CHARACTERS, prepare_tts_text
+from .text_frontend import prepare_tts_text
 from .voices import builtin_voice_path
 
 TEXT_LANGS = {"kolokwa", "liberian_english"}
@@ -64,10 +63,6 @@ class UnifiedTTS:
         weights_path = Path(download_if_necessary(str(checkpoint)))
         config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
         config["weights_path"] = str(weights_path)
-        config["replace_characters"] = KYUTAI_REPLACE_CHARACTERS
-        config["capitalize_first_letter"] = True
-        config["pad_with_spaces_for_short_inputs"] = True
-        config["remove_semicolons"] = False
         config["flow_lm"]["lookup_table"]["tokenizer"] = "tokenizers"
         config["flow_lm"]["lookup_table"]["tokenizer_path"] = str(tokenizer)
         config["flow_lm"]["lookup_table"]["n_bins"] = 4000
@@ -95,10 +90,9 @@ class UnifiedTTS:
         frontend = prepared.frontend
         chunks = prepared.chunks
         normalized_text = prepared.normalized
-        prefix = condition_prefix(lang, style)
         return {
-            "text": f"{prefix} {model_text}",
-            "condition_prefix": prefix,
+            "text": model_text,
+            "condition_prefix": "",
             "translated_text": None,
             "frontend": frontend,
             "normalized_text": normalized_text,

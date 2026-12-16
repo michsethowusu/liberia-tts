@@ -73,6 +73,14 @@ footer a { color:inherit; }
 .recorder-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
 .btn-primary { background:var(--brand); color:white; }
 .btn-primary:hover { filter:brightness(1.1); }
+.upload-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:4px 0 14px; }
+.upload-row label { margin:0; font-size:13px; }
+.upload-row input { max-width:360px; }
+.status { display:block; margin-top:6px; }
+.api-docs code, .api-docs pre { background:#f6f8fa; border:1px solid var(--line); border-radius:8px; padding:10px; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12px; overflow:auto; }
+.api-docs table { width:100%; border-collapse:collapse; margin-top:10px; font-size:13px; }
+.api-docs th, .api-docs td { border-bottom:1px solid var(--line); padding:8px; text-align:left; vertical-align:top; }
+.download-link { display:inline-flex; align-items:center; gap:6px; margin-top:10px; color:var(--brand); font-weight:700; text-decoration:none; }
 </style>
 </head>
 <body>
@@ -90,21 +98,30 @@ footer a { color:inherit; }
   <div class="hero">
     <div class="eyebrow">LEIN Solutions Hub · Voice AI</div>
     <h1>Liberia Speech Studio</h1>
-    <p class="hero-desc">Liberian English uses raw text normalized before synthesis, with two voices: Liberian English 1 and Liberian English 2.</p>
+    <p class="hero-desc">Choose Liberian English or Kolokwa, then use a built-in voice or upload your own mono WAV. Kolokwa is generated from Standard English through a T5 translator before TTS.</p>
   </div>
 
   <section class="card">
     <div class="label-row"><span><label for="text">Text to Speak</label></span><span class="count" id="count">0 characters</span></div>
     <textarea id="text" maxlength="500" oninput="updateCount()">I went to the market this morning and the price of rice has gone up again.</textarea>
-    <div class="chips-label" id="examples-label">Click an example to load it:</div>
-    <div class="chips" id="chips"></div>
+    <label for="example-select">Example sentences</label>
+    <select id="example-select" onchange="loadExample(this.value)">
+      <option value="">Select an example sentence…</option>
+    </select>
 
     <div class="row">
-      <div><label for="lang">Language</label><select id="lang" onchange="syncVoices()"><option value="liberian_english" selected>Liberian English</option></select></div>
+      <div><label for="lang">Language</label><select id="lang" onchange="syncVoices()"><option value="kolokwa">Kolokwa</option><option value="liberian_english" selected>Liberian English</option></select></div>
       <div><label for="voice">Voice</label><select id="voice" onchange="syncVoices()"></select></div>
 </div>
+    <p id="translation-note" class="status" style="display:none;">Kolokwa uses T5 to translate Standard English into Kolokwa before synthesis.</p>
 
     <button class="btn" id="go" onclick="generateAudio()">Generate & Play Audio</button>
+    <div class="upload-row">
+      <label for="voice-upload">Or upload a voice prompt (WAV, mono, 5–8 seconds)</label>
+      <input id="voice-upload" type="file" accept=".wav,audio/wav,audio/x-wav" onchange="handleVoiceUpload(event)">
+      <button class="btn" type="button" onclick="clearUploadedVoice()">Clear uploaded voice</button>
+      <span id="upload-status" class="status"></span>
+    </div>
 
     <div id="recorder-modal" class="modal" style="display:none;">
   <div class="modal-backdrop" onclick="closeRecorderModal(true)"></div>
@@ -136,16 +153,41 @@ footer a { color:inherit; }
       <summary>Advanced settings</summary>
       <div class="settings">
         <div id="voice-label" class="status">Using default baked-in voice</div>
-        <label for="api">API endpoint</label>
-        <input type="text" id="api" value="" placeholder="Default: this server (/v1/tts) or https://...modal.run">
       </div>
     </details>
+
+  <section class="card api-docs">
+    <h2>API endpoint</h2>
+    <p>No authentication is required. The Space calls this endpoint directly:</p>
+    <code>POST https://michaelseth70--liberia-tts-demo-api.us-east.modal.run/v1/tts</code>
+    <p>Example request:</p>
+    <pre>curl -X POST https://michaelseth70--liberia-tts-demo-api.us-east.modal.run/v1/tts \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "text": "Business strategy matters.",
+    "lang": "kolokwa",
+    "voice_id": "ko_1",
+    "seed": 2026
+  }' --output speech.wav</pre>
+    <table>
+      <thead><tr><th>Field</th><th>Required</th><th>Details</th></tr></thead>
+      <tbody>
+        <tr><td><code>text</code></td><td>yes</td><td>At least 2 words, max 500 characters. For Kolokwa, this should be Standard English; it is translated before synthesis.</td></tr>
+        <tr><td><code>lang</code></td><td>no</td><td><code>liberian_english</code> or <code>kolokwa</code>. Defaults to <code>liberian_english</code>.</td></tr>
+        <tr><td><code>voice_id</code></td><td>no</td><td>Kolokwa: <code>ko_1</code> (default) or <code>ko_2</code>. Liberian English: <code>le_2</code> (default).</td></tr>
+        <tr><td><code>voice_wav_base64</code></td><td>no</td><td>Base64-encoded mono WAV, 5–8 seconds, max 10 MB. Overrides the selected voice prompt, not the model.</td></tr>
+        <tr><td><code>seed</code></td><td>no</td><td>Integer seed for reproducible generation.</td></tr>
+      </tbody>
+    </table>
+    <p>The response is <code>audio/wav</code>. Useful headers include <code>X-Audio-Seconds</code>, <code>X-Compute-Seconds</code>, <code>X-Realtime-Factor</code>, and <code>X-Spoken-Text</code>.</p>
+  </section>
   </section>
 
   <section class="card player" id="player">
     <div class="status">Audio ready — playing automatically</div>
     <div class="spoken" id="spoken"></div>
     <audio id="audio" controls autoplay></audio>
+    <a id="download-audio" class="download-link" href="#" download="liberia-tts.wav" hidden>Download WAV</a>
     <div class="meta"><span id="duration">Duration: -</span><span id="compute">Compute: -</span><span id="speed">Speed: -</span></div>
     <div class="feedback">
       <div><b>How does this audio sound?</b></div>
@@ -165,62 +207,83 @@ footer a { color:inherit; }
 <footer>© 2026 <a href="https://leinhub.org/">LEIN</a> · <a href="https://github.com/michsethowusu/liberia-tts">Repository</a> · <a href="https://africancaribbeannetwork.org">AACN</a></footer>
 <script>
 const FALLBACK_VOICES = [
-  {language:'liberian_english', id:'le_1', label:'Liberian English 1', default:false},
-  {language:'liberian_english', id:'le_2', label:'Liberian English 2', default:true}
+  {language:'liberian_english', id:'le_2', label:'Liberian English', default:true},
+  {language:'kolokwa', id:'ko_1', label:'Kolokwa 1', default:true},
+  {language:'kolokwa', id:'ko_2', label:'Kolokwa 2', default:false}
 ];
 let voices = FALLBACK_VOICES;
 let customVoice = null;
 let lastVoiceSelection = null;
 let lastPrompt = '';
-const langName = {liberian_english:'Liberian English'};
+let lastAudioUrl = null;
+const langName = {liberian_english:'Liberian English', kolokwa:'Kolokwa'};
 const DEFAULT_TEXTS = {
-  liberian_english: 'I went to the market this morning and the price of rice has gone up again.'
+  liberian_english: 'I went to the market this morning and the price of rice has gone up again.',
+  kolokwa: 'What are we going to learn today? We need to trust our brothers and sisters.'
 };
 const EXAMPLES = [
-  {lang:'liberian_english', text:'I went to the market this morning and the price of rice has gone up again.'},
-  {lang:'liberian_english', text:'The teacher told us to bring our books tomorrow.'},
-  {lang:'liberian_english', text:'I need small change to buy bread at the shop.'},
-  {lang:'liberian_english', text:'Please send me the report before the meeting starts tomorrow.'},
-  {lang:'liberian_english', text:'The children are reading in the classroom while the rain falls outside.'},
-  {lang:'liberian_english', text:'If you see Samuel, tell him that I will call him later.'}
+  {lang:'liberian_english', text:'Strong business planning helps our team collaborate with partners.'},
+  {lang:'liberian_english', text:'The arrow on the map points toward the rightarrow beside the main road.'},
+  {lang:'liberian_english', text:'Invaders approached the village at dawn while the guards prepared to defend it.'},
+  {lang:'liberian_english', text:'The elevators in the new office carry workers between floors quickly.'},
+  {lang:'liberian_english', text:'The renovators repaired the school before the new term began.'},
+  {lang:'liberian_english', text:'Clear goals and fair pay are powerful motivators for every team.'},
+  {lang:'liberian_english', text:'The mediators helped both sides reach an agreement after the dispute.'},
+  {lang:'liberian_english', text:'Entrepreneurs need resilience and practical support to grow their enterprises.'},
+  {lang:'liberian_english', text:'Interpreters translated the session for everyone in the room.'},
+  {lang:'liberian_english', text:'The entertainers performed at the community festival on Saturday.'},
+  {lang:'liberian_english', text:'Experienced interveners helped settle the conflict before it escalated.'},
+  {lang:'liberian_english', text:'Young enterprisers are building new businesses across Liberia.'},
+  {lang:'liberian_english', text:'The phrase has a literal vs. contextual meaning, so choose the interpretation carefully.'},
+  {lang:'liberian_english', text:'Innovators turn practical problems into useful products.'},
+  {lang:'liberian_english', text:'The clinic uses simple software to track patient records and appointments.'},
+  {lang:'liberian_english', text:'Innovation depends on people, process, and sustained investment.'},
+  {lang:'liberian_english', text:'Her entrepreneurial thinking helped the team turn an idea into a business.'},
+  {lang:'liberian_english', text:'Intent matters, and clear communication matters just as much.'},
+  {lang:'liberian_english', text:'An entrepreneur sees opportunity where others see obstacles.'},
+  {lang:'liberian_english', text:'Entrepreneur Amina started her business with one sewing machine.'},
+  {lang:'liberian_english', text:'Our collaborators include engineers, designers, and community leaders.'},
+  {lang:'liberian_english', text:'The strategists reviewed the risks before approving the plan.'},
+  {lang:'liberian_english', text:'The museum displayed a miniature model of the old market.'},
+  {lang:'liberian_english', text:'A strong economy creates economic opportunity for every business and family.'},
+  {lang:'liberian_english', text:'The academy supports academic research and practical learning.'},
+  {lang:'liberian_english', text:'Our strategy is strategic, evidence-based, and focused on the community.'},
+  {lang:'liberian_english', text:'We analyze the results, but the analysis needs more field data.'},
+  {lang:'liberian_english', text:'The photograph shows the old market before renovation.'},
+  {lang:'liberian_english', text:'Photography documents local markets and people with care.'},
+  {lang:'liberian_english', text:'Irregular rainfall makes farming harder across the county.'},
+  {lang:'liberian_english', text:'Resilience is built through planning, practice, and strong community ties.'},
+  {lang:'liberian_english', text:'The plague changed how the town thought about public health.'},
+  {lang:'liberian_english', text:'Specialists, economists, catalysts, analysts, and risk reviewers discussed the risks before launch.'},
+  {lang:'liberian_english', text:'The schedule shows construction starting Monday, while the architecture preserves the historic facade.'}
 ];
 
-const API_INPUT = document.getElementById('api');
-if (API_INPUT && !API_INPUT.value) {
-  const params = new URLSearchParams(location.search);
-  API_INPUT.value = params.get('api') || '';
-}
-function baseUrl() { return document.getElementById('api').value.trim().replace(/\/+$/,''); }
+const API_BASE = 'https://michaelseth70--liberia-tts-demo-api.us-east.modal.run';
+function baseUrl() { return API_BASE; }
 function countWords(text) { return (text.match(/[\p{L}\p{M}]+(?:['’\-][\p{L}\p{M}]+)*/gu) || []).length; }
 function updateCount() { document.getElementById('count').innerText = `${document.getElementById('text').value.length} characters`; }
 function setPrompt(lang, text) { document.getElementById('lang').value = lang; document.getElementById('text').value = text; syncVoices(true); updateCount(); }
 function renderExamples() {
-  const lang = document.getElementById('lang').value;
-  const row = document.getElementById('chips');
-  row.innerHTML = '';
-  document.getElementById('examples-label').innerText = `Click a ${langName[lang] || lang} example to load it:`;
-  EXAMPLES.filter(example => example.lang === lang).forEach(example => {
-    const chip = document.createElement('button');
-    chip.type = 'button';
-    chip.className = 'chip';
-    chip.textContent = example.text;
-    chip.title = example.text;
-    chip.onclick = () => { setPrompt(example.lang, example.text); generateAudio(); };
-    row.appendChild(chip);
+  const select = document.getElementById('example-select');
+  if (!select) return;
+  select.innerHTML = '<option value="">Select an example sentence…</option>';
+  EXAMPLES.forEach(example => {
+    const option = document.createElement('option');
+    option.value = example.text;
+    option.textContent = example.text;
+    select.appendChild(option);
   });
+}
+
+function loadExample(text) {
+  if (!text) return;
+  document.getElementById('text').value = text;
+  updateCount();
 }
 function decodeHeader(v) { try { return decodeURIComponent(escape(atob(v))); } catch (e) { return ''; } }
 
-async function loadVoices() {
-  // Initially populate with fallback voices so dropdown isn't empty
+function loadVoices() {
   voices = FALLBACK_VOICES;
-  syncVoices();
-  updateVoiceLabel('Loading voices…');
-  setGenerateEnabled(false);
-  try {
-    const res = await fetch(`${baseUrl()}/v1/voices`);
-    if (res.ok) { const body = await res.json(); if (body.voices && body.voices.length) voices = body.voices; }
-  } catch (e) {}
   syncVoices();
   if (document.getElementById('voice').value !== '__custom__') updateVoiceLabel('Ready');
   setGenerateEnabled(true);
@@ -229,8 +292,9 @@ function syncVoices(skipDefaultText) {
   const lang = document.getElementById('lang').value;
   const select = document.getElementById('voice');
   const prevValue = select.value || lastVoiceSelection;
+  const translationNote = document.getElementById('translation-note');
+  if (translationNote) translationNote.style.display = lang === 'kolokwa' ? 'block' : 'none';
   select.innerHTML = '';
-  // Add baked-in voices
   voices.filter(v => v.language === lang).forEach(v => {
     const opt = document.createElement('option');
     opt.value = v.id;
@@ -292,7 +356,49 @@ function selectedVoiceId() {
   if (selected !== '__record__' && selected !== '__custom__') return selected;
   const lang = document.getElementById('lang').value;
   const match = voices.find(v => v.language === lang && v.default) || voices.find(v => v.language === lang);
-  return match ? match.id : (lang === 'kpelle' ? 'kp_1' : 'le_2');
+  return match ? match.id : (lang === 'kolokwa' ? 'ko_1' : 'le_2');
+}
+
+async function handleVoiceUpload(event) {
+  const file = event.target.files && event.target.files[0];
+  const status = document.getElementById('upload-status');
+  if (!file) return;
+  const isWav = /\.wav$/i.test(file.name) || /audio\/(wav|x-wav|wave)/i.test(file.type);
+  if (!isWav) {
+    status.textContent = 'Please upload a WAV file.';
+    event.target.value = '';
+    return;
+  }
+  if (file.size > 10 * 1024 * 1024) {
+    status.textContent = 'Voice prompt must be 10 MB or smaller.';
+    event.target.value = '';
+    return;
+  }
+  status.textContent = 'Reading WAV file…';
+  try {
+    customVoice = await blobToBase64(file);
+    syncVoices(true);
+    const select = document.getElementById('voice');
+    if (select) select.value = '__custom__';
+    lastVoiceSelection = '__custom__';
+    updateRecorderVisibility();
+    document.getElementById('voice-label').textContent = `Using uploaded voice prompt: ${file.name}`;
+    status.textContent = `Ready: ${file.name}`;
+  } catch (err) {
+    status.textContent = `Could not read WAV file: ${err.message}`;
+  }
+}
+
+function clearUploadedVoice() {
+  const input = document.getElementById('voice-upload');
+  if (input) input.value = '';
+  if (document.getElementById('voice').value === '__custom__') {
+    customVoice = null;
+  }
+  const status = document.getElementById('upload-status');
+  if (status) status.textContent = '';
+  syncVoices(true);
+  document.getElementById('voice-label').textContent = 'Using default baked-in voice';
 }
 
 function setGenerateEnabled(enabled) {
@@ -306,8 +412,8 @@ function setGenerateEnabled(enabled) {
 function updateRecorderPromptText() {
   const lang = document.getElementById('lang').value;
   const prompts = {
-    kpelle: 'Bɛyɛi, dɛŋ ka pɔn kɔw laa. I am here.',
-    liberian_english: 'I went to the market this morning and the price of rice has gone up again.'
+    liberian_english: 'I went to the market this morning and the price of rice has gone up again.',
+    kolokwa: 'What are we going to learn today? We need to trust our brothers and sisters.'
   };
   const text = prompts[document.getElementById('lang').value] || prompts.liberian_english;
   const el = document.getElementById('recorder-prompt-text');
@@ -400,6 +506,14 @@ async function generateAudio() {
     if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
+    if (lastAudioUrl) URL.revokeObjectURL(lastAudioUrl);
+    lastAudioUrl = url;
+    const download = document.getElementById('download-audio');
+    if (download) {
+      download.href = url;
+      download.download = 'liberia-tts.wav';
+      download.hidden = false;
+    }
     const audio = document.getElementById('audio');
     audio.src = url;
     await audio.play().catch(() => {});
@@ -488,7 +602,7 @@ async function toggleRecording() {
       document.getElementById('clear-recorded-btn').disabled = true;
       document.getElementById('clear-recorded-btn').style.display = 'none';
       waveform.style.display = 'block';
-      status.textContent = 'Recording... Speak continuously for 3-5 seconds.';
+      status.textContent = 'Recording... Speak continuously for 5–8 seconds.';
     } catch (err) {
       status.textContent = 'Microphone access was not granted. Allow mic access and try again.';
       alert('Microphone access denied: ' + err.message);
@@ -547,8 +661,8 @@ async function processRecording(blob) {
       return;
     }
 
-    if (duration < 2 || duration > 10) {
-      status.textContent = `⚠️ Duration ${duration.toFixed(1)}s out of range (2-10s). Please record again.`;
+    if (duration < 5 || duration > 8) {
+      status.textContent = `⚠️ Duration ${duration.toFixed(1)}s out of range (5-8s). Please record again.`;
       document.getElementById('record-btn').disabled = false;
       document.getElementById('record-btn').style.display = 'inline-block';
       document.getElementById('stop-btn').disabled = true;
@@ -686,7 +800,7 @@ function clearRecordedPrompt() {
 
 renderExamples();
 updateCount();
-loadVoices();
+syncVoices();
 updateRecorderVisibility();
 document.addEventListener('keydown', (e) => {
   const modal = document.getElementById('recorder-modal');

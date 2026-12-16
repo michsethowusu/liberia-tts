@@ -22,6 +22,7 @@ from unified_tts.routing import (
     public_voice_rows,
     voices_for,
 )
+from unified_tts.translator import Translator
 from unified_tts.validation import (
     MAX_TEXT_CHARS,
     MIN_WORDS,
@@ -39,8 +40,8 @@ FEEDBACK_FILE = Path(os.getenv("LIBERIA_TTS_FEEDBACK_PATH", "/data/feedback.json
 STATIC_INDEX = Path(__file__).resolve().parent / "static/index.html"
 MAX_CUSTOM_VOICE_BYTES = 10 * 1024 * 1024
 MAX_CUSTOM_VOICE_BASE64_CHARS = ((MAX_CUSTOM_VOICE_BYTES + 2) // 3) * 4
-MIN_CUSTOM_VOICE_SECONDS = 1.0
-MAX_CUSTOM_VOICE_SECONDS = 15.0
+MIN_CUSTOM_VOICE_SECONDS = 5.0
+MAX_CUSTOM_VOICE_SECONDS = 8.0
 
 app = FastAPI(title="Liberia TTS API", version="2.0.0")
 app.add_middleware(
@@ -53,6 +54,7 @@ app.add_middleware(
 
 ENGINE = None
 VOICE_METADATA = []
+TRANSLATOR = None
 
 
 class TTSRequest(BaseModel):
@@ -72,6 +74,13 @@ class FeedbackRequest(BaseModel):
 
 def b64_header(value):
     return base64.b64encode(value.encode("utf-8")).decode("ascii")
+
+
+def get_translator():
+    global TRANSLATOR
+    if TRANSLATOR is None:
+        TRANSLATOR = Translator(device="cpu")
+    return TRANSLATOR
 
 
 def voice_path_by_id(voice_id):
@@ -139,6 +148,7 @@ def startup_event():
                 style=warm_model_lang,
                 g2p_mode=g2p_mode_for(public_lang, warm_voice_id),
             )
+    _ = get_translator().translate("Thank you.")
 
 
 @app.get("/health")
@@ -178,6 +188,14 @@ def tts(req: TTSRequest):
         )
     lang = model_lang_for(public_lang, voice_id)
     g2p_mode = g2p_mode_for(public_lang, voice_id)
+    spoken_text = text
+    if lang == "kolokwa":
+        try:
+            spoken_text = get_translator().translate(text).strip()
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail="failed to translate text to Kolokwa") from exc
+        if not spoken_text:
+            raise HTTPException(status_code=502, detail="Kolokwa translation returned empty text")
 
     t0 = time.perf_counter()
     temp_path = None
@@ -194,7 +212,7 @@ def tts(req: TTSRequest):
                 raise HTTPException(status_code=400, detail=str(exc)) from exc
 
         result = ENGINE.generate(
-            text,
+            spoken_text,
             lang,
             voice=voice,
             seed=req.seed,

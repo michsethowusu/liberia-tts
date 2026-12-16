@@ -1,17 +1,19 @@
 # Liberia TTS
 
-Deployable inference API for the Liberia v2 English Pocket TTS models. The service exposes two public voices:
+Deployable inference API for Liberian English and Kolokwa text-to-speech.
 
-- `le_1` — Liberian English 1, served by `michsethowusu/kolokwa_v2_110m`
-- `le_2` — Liberian English 2, served by `michsethowusu/liberian_english_v2_110m`
+The service exposes two public languages:
 
-There is no separate public `kolokwa` language and Kpelle is not exposed by this deployment. Supply a custom mono WAV with `voice_wav_base64` to clone a voice.
+- `kolokwa` — Standard English input is translated to Kolokwa with `michsethowusu/t5-small-english-kolokwa`, then spoken with `michsethowusu/kolokwa-tts`
+- `liberian_english` — Liberian English input is synthesized directly with `michsethowusu/liberian_english_v2_110m`
+
+Supply a custom mono WAV with `voice_wav_base64` to clone a voice.
 
 This repository intentionally has no supported CLI. Inference is exposed through the FastAPI service in `deploy/app.py`, which can run on Modal or in Docker.
 
 ## Text frontend
 
-The v2 models consume raw English text. Requests are normalized before generation for:
+Liberian English and raw Kolokwa requests are normalized before generation for:
 
 - Cardinal and ordinal numbers, including years.
 - Decimals, percentages, and time expressions.
@@ -20,7 +22,9 @@ The v2 models consume raw English text. Requests are normalized before generatio
 - Lexical abbreviations such as `Dr.`, `Mr.`, `etc.`, and `e.g.`.
 - Dotted and all-caps acronyms such as `U.S.A.`, `USA`, and `ASAP`.
 
-The normalized text is passed through Kyutai's text preparation and sentence chunking before inference. Africa G2P and IPA are not used by the deployment frontend.
+For `lang=kolokwa`, the submitted Standard English text is first translated into Kolokwa with `michsethowusu/t5-small-english-kolokwa`; the translated text is then passed through the normalizer and Kyutai text preparation before synthesis. Africa G2P and IPA are not used by the deployment frontend.
+
+For `lang=liberian_english`, the submitted text is used directly.
 
 ## Quick start
 
@@ -42,19 +46,19 @@ docker compose up --build
 
 The service listens on `http://localhost:8000`.
 
-## Voice and model selection
+## Language, voice, and model selection
 
-| Voice | Model | Accent |
-|---|---|---|
-| `le_1` | `michsethowusu/kolokwa_v2_110m` | Kolokwa |
-| `le_2` | `michsethowusu/liberian_english_v2_110m` | Liberian English |
+| Language | Voices | Model | Notes |
+|---|---|---|---|
+| `kolokwa` | `ko_1` (default), `ko_2` | `michsethowusu/kolokwa-tts` | Text is translated English → Kolokwa with T5 before synthesis |
+| `liberian_english` | `le_2` (default) | `michsethowusu/liberian_english_v2_110m` | Liberian English v2 student |
 
-If `voice_id` is omitted, the API defaults to `le_2`, so the Liberian English accent is used by default. A custom `voice_wav_base64` overrides only the prompt audio; `voice_id` still selects which model runs. To use a custom prompt with the Kolokwa accent, set `"voice_id": "le_1"`.
+Omitting `voice_id` selects the default for the selected language. A custom `voice_wav_base64` overrides only the prompt audio; `lang` still selects which model runs.
 
 ## API
 
 - `GET /health` returns load status, configured models, supported languages, and validation limits.
-- `GET /v1/voices` returns the two public voice IDs.
+- `GET /v1/voices` returns the public voice IDs.
 - `POST /v1/tts` returns a WAV file.
 - `POST /v1/feedback` records optional feedback.
 - `GET /` serves the bundled static frontend when `deploy/static` is available.
@@ -65,9 +69,9 @@ Example:
 curl -X POST http://localhost:8000/v1/tts \
   -H 'Content-Type: application/json' \
   -d '{
-    "text": "The teacher told us to bring our books tomorrow.",
-    "lang": "liberian_english",
-    "voice_id": "le_2"
+    "text": "Business strategy matters.",
+    "lang": "kolokwa",
+    "voice_id": "ko_1"
   }' \
   --output speech.wav
 ```
@@ -84,6 +88,8 @@ Request body:
 }
 ```
 
+For Kolokwa, submit Standard English text; it will be translated before synthesis.
+
 ## Validation
 
 The API rejects requests that are likely to produce unstable output:
@@ -91,9 +97,9 @@ The API rejects requests that are likely to produce unstable output:
 - Empty text.
 - Fewer than two words. Single-word synthesis is disabled.
 - More than 500 characters.
-- Unsupported languages, including `kolokwa` and `kpelle`.
-- Voices that do not belong to `liberian_english`.
-- Custom voice prompts that are not readable WAV, are not mono, or are outside 1–15 seconds.
+- Unsupported languages.
+- Voices that do not belong to the selected language.
+- Custom voice prompts that are not readable WAV, are not mono, or are outside 5–8 seconds.
 
 The demo page applies the same two-word minimum before calling the API.
 
@@ -101,25 +107,29 @@ The demo page applies the same two-word minimum before calling the API.
 
 The deployment loads two public checkpoints:
 
-| Voice | Model repository | Role |
+| Language | Model repository | Role |
 |---|---|---|
-| `le_1` | `michsethowusu/kolokwa_v2_110m` | Kolokwa-accent v2 student |
-| `le_2` | `michsethowusu/liberian_english_v2_110m` | Liberian English v2 student |
+| `kolokwa` | `michsethowusu/kolokwa-tts` | Existing Kolokwa Pocket TTS model |
+| `liberian_english` | `michsethowusu/liberian_english_v2_110m` | Liberian English v2 student |
 
-Model files are cached under `LIBERIA_TTS_KOLOKWA_MODEL_DIR` and `LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_DIR` on first startup. Set `HF_TOKEN` if either repository is private.
+Kolokwa translation uses:
 
-`michsethowusu/liberian_english_v2_110m` is expected to be the published Liberian English v2 student once training completes. Override `LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_REPO` to test a different checkpoint.
+- `michsethowusu/t5-small-english-kolokwa`
+
+Model files are cached under `LIBERIA_TTS_KOLOKWA_MODEL_DIR`, `LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_DIR`, and `HF_HOME` on first startup. Set `HF_TOKEN` if any repository is private.
 
 ## Configuration
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `LIBERIA_TTS_KOLOKWA_MODEL_REPO` | `michsethowusu/kolokwa_v2_110m` | Hugging Face repo for Kolokwa v2 student |
-| `LIBERIA_TTS_KOLOKWA_MODEL_DIR` | `/models/kolokwa_v2_110m` | Local Kolokwa model cache |
+| `LIBERIA_TTS_KOLOKWA_MODEL_REPO` | `michsethowusu/kolokwa-tts` | Hugging Face repo for Kolokwa TTS |
+| `LIBERIA_TTS_KOLOKWA_MODEL_DIR` | `/models/kolokwa_tts` | Local Kolokwa model cache |
 | `LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_REPO` | `michsethowusu/liberian_english_v2_110m` | Hugging Face repo for Liberian English v2 student |
 | `LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_DIR` | `/models/liberian_english_v2_110m` | Local Liberian English model cache |
+| `LIBERIA_TTS_T5_MODEL` | `michsethowusu/t5-small-english-kolokwa` | English → Kolokwa translation model |
 | `LIBERIA_TTS_VOICE_PROMPTS_DIR` | `unified_tts/voice_prompts` | Voice prompt manifest and WAVs |
 | `HF_TOKEN` | unset | Optional; required only if a model repo is private |
+| `HF_HOME` | unset | Hugging Face cache location; set to persistent storage in deployments |
 | `LIBERIA_TTS_FEEDBACK_PATH` | `/data/feedback.jsonl` | Feedback log path |
 
 ## Training code
@@ -128,4 +138,4 @@ Training configs and scripts remain under `training/`. They are separate from th
 
 ## Known limitations
 
-The models can still be inconsistent on rare words, short phrases, and out-of-domain text. This is why the API enforces the two-word minimum and caps input length; it is not a guarantee of pronunciation quality.
+The models can still be inconsistent on rare words, short phrases, and out-of-domain text. Kolokwa translation quality depends on the T5 translator. A two-word minimum and 500-character cap are enforced to reduce unstable generations, but they are not a guarantee of pronunciation quality.

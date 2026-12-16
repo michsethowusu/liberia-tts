@@ -6,10 +6,11 @@ services:
       - "8000:8000"
     environment:
       HF_TOKEN: ${HF_TOKEN:-}
-      LIBERIA_TTS_KOLOKWA_MODEL_REPO: ${LIBERIA_TTS_KOLOKWA_MODEL_REPO:-michsethowusu/kolokwa_v2_110m}
-      LIBERIA_TTS_KOLOKWA_MODEL_DIR: /app/model_cache/kolokwa_v2_110m
+      LIBERIA_TTS_KOLOKWA_MODEL_REPO: ${LIBERIA_TTS_KOLOKWA_MODEL_REPO:-michsethowusu/kolokwa-tts}
+      LIBERIA_TTS_KOLOKWA_MODEL_DIR: /app/model_cache/kolokwa_tts
       LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_REPO: ${LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_REPO:-michsethowusu/liberian_english_v2_110m}
       LIBERIA_TTS_LIBERIAN_ENGLISH_MODEL_DIR: /app/model_cache/liberian_english_v2_110m
+      HF_HOME: /app/model_cache/hf_cache
     volumes:
       - ./model_cache:/app/model_cache
     restart: unless-stopped
