@@ -98,7 +98,7 @@ footer a { color:inherit; }
   <div class="hero">
     <div class="eyebrow">LEIN Solutions Hub · Voice AI</div>
     <h1>Liberia Speech Studio</h1>
-    <p class="hero-desc">Choose Liberian English or Kolokwa, then use a built-in voice or upload your own mono WAV. Kolokwa is generated from Standard English through a T5 translator before TTS.</p>
+    <p class="hero-desc">Choose Liberian English or Kolokwa, then use a built-in voice or upload your own mono WAV. Kolokwa can translate Standard English with T5 before TTS, or bypass translation when you already have Kolokwa text.</p>
   </div>
 
   <section class="card">
@@ -113,7 +113,8 @@ footer a { color:inherit; }
       <div><label for="lang">Language</label><select id="lang" onchange="syncVoices()"><option value="kolokwa">Kolokwa</option><option value="liberian_english" selected>Liberian English</option></select></div>
       <div><label for="voice">Voice</label><select id="voice" onchange="syncVoices()"></select></div>
 </div>
-    <p id="translation-note" class="status" style="display:none;">Kolokwa uses T5 to translate Standard English into Kolokwa before synthesis.</p>
+    <label id="translate-row" style="display:none; margin:8px 0 12px; font-weight:500;"><input id="translate" type="checkbox" checked style="width:auto; margin-right:8px;">Translate English to Kolokwa with T5 before synthesis</label>
+    <p id="translation-note" class="status" style="display:none;">For Standard English input, keep T5 translation on. For text already in Kolokwa, turn it off to bypass T5.</p>
 
     <button class="btn" id="go" onclick="generateAudio()">Generate & Play Audio</button>
     <div class="upload-row">
@@ -167,19 +168,22 @@ footer a { color:inherit; }
     "text": "Business strategy matters.",
     "lang": "kolokwa",
     "voice_id": "ko_1",
+    "translate": true,
     "seed": 2026
   }' --output speech.wav</pre>
+    <p>To bypass T5 and send text already in Kolokwa directly to the model, set <code>"translate": false</code>.</p>
     <table>
       <thead><tr><th>Field</th><th>Required</th><th>Details</th></tr></thead>
       <tbody>
-        <tr><td><code>text</code></td><td>yes</td><td>At least 2 words, max 500 characters. For Kolokwa, this should be Standard English; it is translated before synthesis.</td></tr>
+        <tr><td><code>text</code></td><td>yes</td><td>At least 2 words, max 500 characters. For Kolokwa, this is usually Standard English (translated before synthesis) unless <code>translate</code> is <code>false</code>.</td></tr>
         <tr><td><code>lang</code></td><td>no</td><td><code>liberian_english</code> or <code>kolokwa</code>. Defaults to <code>liberian_english</code>.</td></tr>
         <tr><td><code>voice_id</code></td><td>no</td><td>Kolokwa: <code>ko_1</code> (default) or <code>ko_2</code>. Liberian English: <code>le_2</code> (default).</td></tr>
         <tr><td><code>voice_wav_base64</code></td><td>no</td><td>Base64-encoded mono WAV, 5–8 seconds, max 10 MB. Overrides the selected voice prompt, not the model.</td></tr>
+        <tr><td><code>translate</code></td><td>no</td><td>Kolokwa only. Default <code>true</code>. When <code>true</code>, Standard English is translated to Kolokwa with T5 before synthesis. When <code>false</code>, T5 is bypassed and the text is passed directly to the Kolokwa model.</td></tr>
         <tr><td><code>seed</code></td><td>no</td><td>Integer seed for reproducible generation.</td></tr>
       </tbody>
     </table>
-    <p>The response is <code>audio/wav</code>. Useful headers include <code>X-Audio-Seconds</code>, <code>X-Compute-Seconds</code>, <code>X-Realtime-Factor</code>, and <code>X-Spoken-Text</code>.</p>
+    <p>The response is <code>audio/wav</code>. Useful headers include <code>X-Audio-Seconds</code>, <code>X-Compute-Seconds</code>, <code>X-Realtime-Factor</code>, <code>X-Spoken-Text</code>, and <code>X-T5-Translate</code>.</p>
   </section>
   </section>
 
@@ -292,8 +296,11 @@ function syncVoices(skipDefaultText) {
   const lang = document.getElementById('lang').value;
   const select = document.getElementById('voice');
   const prevValue = select.value || lastVoiceSelection;
+  const isKolokwa = lang === 'kolokwa';
+  const translateRow = document.getElementById('translate-row');
   const translationNote = document.getElementById('translation-note');
-  if (translationNote) translationNote.style.display = lang === 'kolokwa' ? 'block' : 'none';
+  if (translateRow) translateRow.style.display = isKolokwa ? 'block' : 'none';
+  if (translationNote) translationNote.style.display = isKolokwa ? 'block' : 'none';
   select.innerHTML = '';
   voices.filter(v => v.language === lang).forEach(v => {
     const opt = document.createElement('option');
@@ -499,9 +506,10 @@ async function generateAudio() {
   go.disabled = true; go.innerText = 'Generating...';
   try {
     const t0 = performance.now();
+    const translate = lang === 'kolokwa' ? document.getElementById('translate').checked : true;
     const res = await fetch(`${baseUrl()}/v1/tts`, {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({text, lang, voice_id:voiceId, voice_wav_base64:usingRecordedVoice ? customVoice : null})
+      body:JSON.stringify({text, lang, voice_id:voiceId, voice_wav_base64:usingRecordedVoice ? customVoice : null, translate})
     });
     if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
     const blob = await res.blob();

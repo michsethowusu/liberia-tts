@@ -4,7 +4,7 @@ Deployable inference API for Liberian English and Kolokwa text-to-speech.
 
 The service exposes two public languages:
 
-- `kolokwa` — Standard English input is translated to Kolokwa with `michsethowusu/t5-small-english-kolokwa`, then spoken with `michsethowusu/kolokwa-tts`
+- `kolokwa` — Standard English input can be translated to Kolokwa with `michsethowusu/t5-small-english-kolokwa` (default), or T5 can be bypassed with `translate: false`; speech uses `michsethowusu/kolokwa-tts`
 - `liberian_english` — Liberian English input is synthesized directly with `michsethowusu/liberian_english_v2_110m`
 
 Supply a custom mono WAV with `voice_wav_base64` to clone a voice.
@@ -50,7 +50,7 @@ The service listens on `http://localhost:8000`.
 
 | Language | Voices | Model | Notes |
 |---|---|---|---|
-| `kolokwa` | `ko_1` (default), `ko_2` | `michsethowusu/kolokwa-tts` | Text is translated English → Kolokwa with T5 before synthesis |
+| `kolokwa` | `ko_1` (default), `ko_2` | `michsethowusu/kolokwa-tts` | Default: English → Kolokwa via T5. Set `translate: false` to bypass T5 |
 | `liberian_english` | `le_2` (default) | `michsethowusu/liberian_english_v2_110m` | Liberian English v2 student |
 
 Omitting `voice_id` selects the default for the selected language. A custom `voice_wav_base64` overrides only the prompt audio; `lang` still selects which model runs.
@@ -88,7 +88,7 @@ Request body:
 }
 ```
 
-For Kolokwa, submit Standard English text; it will be translated before synthesis.
+For Kolokwa, submit Standard English text to use T5 translation (`translate: true`, default). Set `translate: false` to bypass T5 and send text already in Kolokwa directly to the model.
 
 ## Validation
 

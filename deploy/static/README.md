@@ -25,7 +25,7 @@ No authentication is required. The interface can generate from built-in voices o
 
 | Language | Voices | Notes |
 |---|---|---|
-| `kolokwa` | `ko_1` (default), `ko_2` | Standard English input is translated to Kolokwa with `michsethowusu/t5-small-english-kolokwa`, then spoken with `michsethowusu/kolokwa-tts` |
+| `kolokwa` | `ko_1` (default), `ko_2` | Default: Standard English is translated to Kolokwa with `michsethowusu/t5-small-english-kolokwa`, then spoken with `michsethowusu/kolokwa-tts`. Set `translate: false` to bypass T5 |
 | `liberian_english` | `le_2` (default) | Spoken directly with `michsethowusu/liberian_english_v2_110m` |
 
 Omitting `voice_id` selects the default for the selected language.

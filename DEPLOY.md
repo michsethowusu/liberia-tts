@@ -4,10 +4,10 @@ This repository deploys one FastAPI inference service with two public languages:
 
 | Language | Voices | Model repo | Frontend |
 |---|---|---|---|
-| `kolokwa` | `ko_1` (default), `ko_2` | `michsethowusu/kolokwa-tts` | T5 translation → `kyutai_text_v2` |
+| `kolokwa` | `ko_1` (default), `ko_2` | `michsethowusu/kolokwa-tts` | T5 translation by default (`translate` can bypass) → `kyutai_text_v2` |
 | `liberian_english` | `le_2` (default) | `michsethowusu/liberian_english_v2_110m` | `kyutai_text_v2` |
 
-For `kolokwa`, Standard English input is translated to Kolokwa with `michsethowusu/t5-small-english-kolokwa` before synthesis. For `liberian_english`, the input text is synthesized directly.
+For `kolokwa`, Standard English input is translated to Kolokwa with `michsethowusu/t5-small-english-kolokwa` before synthesis by default; pass `translate: false` to bypass T5 and send text already in Kolokwa directly to the model. For `liberian_english`, the input text is synthesized directly.
 
 A custom mono WAV can be supplied via `voice_wav_base64`; it overrides only the prompt audio, not the selected model.
 
@@ -157,7 +157,7 @@ Request fields:
 
 | Field | Required | Notes |
 |---|---|---|
-| `text` | yes | At least two words, at most 500 characters. For Kolokwa, submit Standard English; it is translated before synthesis |
+| `text` | yes | At least two words, at most 500 characters. For Kolokwa, Standard English is translated by default; set `translate: false` to bypass T5 |
 | `lang` | no | `liberian_english` or `kolokwa`; defaults to `liberian_english` |
 | `voice_id` | no | `liberian_english`: `le_2`; `kolokwa`: `ko_1` (default) or `ko_2` |
 | `voice_wav_base64` | no | Optional base64 mono WAV, 5–8 seconds. Overrides the selected voice prompt, not the model |

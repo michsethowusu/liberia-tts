@@ -63,6 +63,10 @@ class TTSRequest(BaseModel):
     voice_id: str | None = None
     voice_wav_base64: str | None = None
     seed: int | None = None
+    translate: bool = Field(
+        True,
+        description="For Kolokwa, translate Standard English to Kolokwa with T5 before synthesis. Set false to bypass translation and pass text directly to the model.",
+    )
 
 
 class FeedbackRequest(BaseModel):
@@ -189,9 +193,11 @@ def tts(req: TTSRequest):
     lang = model_lang_for(public_lang, voice_id)
     g2p_mode = g2p_mode_for(public_lang, voice_id)
     spoken_text = text
-    if lang == "kolokwa":
+    translated = False
+    if lang == "kolokwa" and req.translate:
         try:
             spoken_text = get_translator().translate(text).strip()
+            translated = True
         except Exception as exc:
             raise HTTPException(status_code=502, detail="failed to translate text to Kolokwa") from exc
         if not spoken_text:
@@ -236,6 +242,7 @@ def tts(req: TTSRequest):
             "X-G2P-Mode": g2p_mode,
             "X-Text-Frontend": b64_header(str(result.get("frontend", g2p_mode))),
             "X-Model-Repo": b64_header(MODEL_REPOS.get(lang, "")),
+            "X-T5-Translate": "true" if translated else "false",
         }
         return Response(
             content=buffer.getvalue(), media_type="audio/wav", headers=headers
