@@ -30,7 +30,9 @@ No authentication is required. The interface can generate from built-in voices o
 
 Omitting `voice_id` selects the default for the selected language.
 
-## API example
+## API examples
+
+Default Kolokwa (Standard English input, T5 translation on):
 
 ```bash
 curl -X POST https://michaelseth70--liberia-tts-demo-api.us-east.modal.run/v1/tts \
@@ -39,16 +41,31 @@ curl -X POST https://michaelseth70--liberia-tts-demo-api.us-east.modal.run/v1/tt
     "text": "Business strategy matters.",
     "lang": "kolokwa",
     "voice_id": "ko_1",
+    "translate": true,
     "seed": 2026
+  }' --output speech.wav
+```
+
+Bypass T5 (text already in Kolokwa):
+
+```bash
+curl -X POST https://michaelseth70--liberia-tts-demo-api.us-east.modal.run/v1/tts \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "text": "Wetin dey happen today?",
+    "lang": "kolokwa",
+    "voice_id": "ko_1",
+    "translate": false
   }' --output speech.wav
 ```
 
 Fields:
 
-- `text` — required, 2+ words, max 500 characters; for Kolokwa, submit Standard English
+- `text` — required, 2+ words, max 500 characters
 - `lang` — optional, `kolokwa` or `liberian_english`; defaults to `liberian_english`
 - `voice_id` — optional: `ko_1`, `ko_2`, or `le_2`
 - `voice_wav_base64` — optional base64 mono WAV, 5–8 seconds, max 10 MB
+- `translate` — optional, Kolokwa only. Default `true`. `false` bypasses T5 and sends text directly to the Kolokwa model
 - `seed` — optional integer for reproducible generation
 
 Repository: https://github.com/michsethowusu/liberia-tts
